@@ -83,3 +83,72 @@ For automatic domain sign-in without a password prompt:
 ## Local preview
 
 The existing localhost preview can use `?email=<team-email>` only for testing. This query fallback is ignored for non-localhost deployments.
+
+## 1. Start the Python backend on `127.0.0.1:3000`
+
+Open the dashboard folder on the VM and start the backend from elevated or normal PowerShell:
+
+```powershell
+cd C:\inetpub\wwwroot\AI-Adoption-Dashboard
+& .\.venv\Scripts\python.exe -m http.server 3000 --bind 127.0.0.1
+```
+
+Keep this terminal open for testing. For automatic startup after reboot, create a Windows Scheduled Task:
+
+```powershell
+$action = New-ScheduledTaskAction `
+    -Execute "C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe" `
+    -Argument '-NoProfile -ExecutionPolicy Bypass -File "C:\inetpub\wwwroot\AI-Adoption-Dashboard\Start-DashboardBackend.ps1"'
+
+$trigger = New-ScheduledTaskTrigger -AtStartup
+
+Register-ScheduledTask `
+    -TaskName "AI-Adoption-Dashboard-Backend" `
+    -Action $action `
+    -Trigger $trigger `
+    -Description "Runs the AI Adoption Dashboard on 127.0.0.1:3000" `
+    -User "SYSTEM" `
+    -RunLevel Highest `
+    -Force
+
+Start-ScheduledTask -TaskName "AI-Adoption-Dashboard-Backend"
+```
+
+Verify the listener:
+
+```powershell
+Get-NetTCPConnection -State Listen -LocalAddress 127.0.0.1 -LocalPort 3000
+Invoke-WebRequest http://127.0.0.1:3000/ -UseBasicParsing
+```
+
+Do not open port 3000 in the firewall; users will connect through IIS.
+
+## 2. Install IIS URL Rewrite and Application Request Routing
+
+Install both IIS extensions on the VM:
+
+1. Open **IIS Manager**.
+2. Select the server node, then open **Get New Web Platform Components**.
+3. Search for and install **URL Rewrite 2.1**.
+4. Search for and install **Application Request Routing 3.0**.
+5. In IIS Manager, select the server node.
+6. Open **Application Request Routing Cache**.
+7. Select **Server Proxy Settings**.
+8. Enable **Enable proxy** and click **Apply**.
+9. Run `iisreset` from elevated PowerShell.
+
+If your VM has approved package access, download and install the official IIS Microsoft extensions from:
+
+- URL Rewrite: `https://www.iis.net/downloads/microsoft/url-rewrite`
+- Application Request Routing: `https://www.iis.net/downloads/microsoft/application-request-routing`
+
+After installation, IIS must show these modules:
+
+```powershell
+Import-Module WebAdministration
+Get-WebGlobalModule | Where-Object Name -Match 'Rewrite|ApplicationRequestRouting'
+```
+
+The team URL is:
+
+**http://nsuan-ilpg01.gar.corp.intel.com/**
