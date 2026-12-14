@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Adoption Dashboard</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">AI</div>
+      <div>
+        <strong>RPE PG</strong>
+        <span>AI Adoption</span>
+      </div>
+    </div>
+
+    <nav class="nav">
+      <button class="nav-item active" data-page="overview"><span class="nav-icon">▦</span>Overview</button>
+      <button class="nav-item" data-page="assessment"><span class="nav-icon">＋</span>Assessment questionnaire</button>
+      <button class="nav-item" data-page="questionnaire"><span class="nav-icon">☷</span>Questionnaire</button>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="team-label">TEAM WORKSPACE</div>
+      <div class="team-name">RPE PG NEO</div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div>
+        <p class="eyebrow" id="pageEyebrow">TEAM PERFORMANCE</p>
+        <h1 id="pageTitle">AI Adoption Overview</h1>
+      </div>
+      <div class="top-actions">
+        <span class="status-dot" id="signedIdentity"><i></i>Checking SSO</span>
+        <button class="secondary-btn" id="exportBtn">Export CSV</button>
+      </div>
+    </header>
+
+    <section class="page active" id="overviewPage">
+      <div class="kpi-grid">
+        <article class="kpi-card blue">
+          <div class="kpi-heading"><span>Overall team level</span><span class="kpi-symbol">↗</span></div>
+          <div class="kpi-value" id="overallLevel">L3</div>
+          <div class="kpi-caption" id="overallLabel">Operationalizing</div>
+        </article>
+        <article class="kpi-card green">
+          <div class="kpi-heading"><span>Owners assessed</span><span class="kpi-symbol">✓</span></div>
+          <div class="kpi-value" id="assessedCount">10</div>
+          <div class="kpi-caption">of 15 project owners</div>
+        </article>
+        <article class="kpi-card amber">
+          <div class="kpi-heading"><span>Latest questionnaire</span><span class="kpi-symbol">◷</span></div>
+          <div class="kpi-value month-value" id="latestMonth">Not submitted</div>
+          <div class="kpi-caption" id="latestAssessmentUser">Across all owners</div>
+        </article>
+      </div>
+
+      <div class="dashboard-grid">
+        <article class="panel owners-panel">
+          <div class="panel-header">
+            <div><p class="panel-kicker">PROJECT PORTFOLIO</p><h2>Owner adoption status</h2></div>
+            <button class="text-btn" data-go="assessment">Submit questionnaire →</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Owner</th><th>Email</th><th>Projects</th><th>Latest questionnaire</th><th>Level</th><th>Status</th></tr></thead>
+              <tbody id="ownerTable"></tbody>
+            </table>
+          </div>
+        </article>
+
+        <article class="panel ladder-panel">
+          <div class="panel-header"><div><p class="panel-kicker">MATURITY JOURNEY</p><h2>AI ascension ladder</h2></div></div>
+          <div class="ladder" id="ladder"></div>
+        </article>
+
+        <article class="panel distribution-panel">
+          <div class="panel-header"><div><p class="panel-kicker">TEAM DISTRIBUTION</p><h2>Adoption levels</h2></div></div>
+          <div class="chart-layout">
+            <canvas id="pieChart" width="320" height="240"></canvas>
+            <div class="chart-legend" id="chartLegend"></div>
+          </div>
+        </article>
+
+        <article class="panel action-panel">
+          <div class="panel-header"><div><p class="panel-kicker">NEXT STEP</p><h2>Readiness focus</h2></div></div>
+          <div id="readinessFocus"></div>
+        </article>
+      </div>
+    </section>
+
+    <section class="page" id="assessmentPage">
+      <div class="assessment-layout">
+        <aside class="assessment-sidebar">
+          <label>Assessment questionnaire date
+            <input type="date" id="assessmentMonth" />
+          </label>
+          <label>Signed-in owner
+            <input type="text" id="signedOwnerInput" readonly />
+          </label>
+          <label>SSO email
+            <input type="email" id="signedEmailInput" readonly />
+          </label>
+          <label>Project
+            <input type="text" id="projectInput" readonly />
+          </label>
+          <label>Manager override
+            <select id="overrideSelect">
+              <option value="">Use derived level</option>
+              <option>L1</option><option>L2</option><option>L3</option><option>L4</option><option>L5</option>
+            </select>
+          </label>
+          <label>Confidence
+            <select id="confidenceSelect">
+              <option>Low</option><option selected>Medium</option><option>High</option>
+            </select>
+          </label>
+          <label>Evidence / next-level actions
+            <textarea id="evidenceInput" rows="5" placeholder="Document reusable skills, agents, dashboards, metrics or governance evidence..."></textarea>
+          </label>
+          <button class="primary-btn" id="saveAssessment">Save assessment questionnaire</button>
+        </aside>
+
+        <div class="question-panel">
+          <div class="panel-header">
+            <div><p class="panel-kicker">20-QUESTION REVIEW</p><h2 id="assessmentOwnerTitle">Owner assessment</h2></div>
+            <div class="derived-badge">Derived level <strong id="derivedLevel">L3</strong></div>
+          </div>
+          <div class="question-list" id="questionList"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="page" id="questionnairePage">
+      <div class="panel questionnaire-panel">
+        <div class="panel-header"><div><p class="panel-kicker">ASSESSMENT FRAME</p><h2>AI adoption questionnaire</h2></div></div>
+        <div class="questionnaire-table-wrap">
+          <table class="questionnaire-table">
+            <thead><tr><th>Level</th><th>Code</th><th>Question</th><th>Evidence to demonstrate</th></tr></thead>
+            <tbody id="questionnaireTable"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast">Assessment saved</div>
+  <div class="modal-backdrop" id="projectModal" aria-hidden="true">
+    <section class="project-modal" role="dialog" aria-modal="true" aria-labelledby="projectModalTitle">
+      <div class="project-modal-header">
+        <div><p class="panel-kicker">OWNER PROJECTS</p><h2 id="projectModalTitle">Owner projects</h2></div>
+        <button class="modal-close" id="closeProjectModal" aria-label="Close">×</button>
+      </div>
+      <div class="project-modal-actions"><button class="primary-btn compact" id="showAddProject">+ Add project</button></div>
+      <div id="projectDetailList" class="project-detail-list"></div>
+      <form id="projectForm" class="project-form hidden">
+        <div class="form-grid">
+          <label>Project name<input id="projectName" required /></label>
+          <label>Project URL<input id="projectUrl" type="url" placeholder="https://" /></label>
+          <label class="span-2">Description<textarea id="projectDescription" rows="3"></textarea></label>
+          <label class="span-2">How to use<textarea id="projectHowToUse" rows="3"></textarea></label>
+          <label>Limitations<textarea id="projectLimitations" rows="3"></textarea></label>
+          <label>Human steps / factors<textarea id="projectHumanSteps" rows="3"></textarea></label>
+          <label class="span-2">ROI / expected value<textarea id="projectRoi" rows="3"></textarea></label>
+        </div>
+        <div class="form-actions"><button type="button" class="secondary-btn" id="cancelAddProject">Cancel</button><button type="submit" class="primary-btn compact">Save project</button></div>
+      </form>
+    </section>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>
