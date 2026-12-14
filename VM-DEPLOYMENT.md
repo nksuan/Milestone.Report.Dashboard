@@ -1,4 +1,24 @@
-# Host the dashboard on a Windows VM with automatic Windows SSO
+# Host the dashboard on Windows VM `nsuan-ilpg01.gar.corp.intel.com`
+
+## Team URL
+
+For initial HTTP deployment:
+
+**http://nsuan-ilpg01.gar.corp.intel.com:3000/**
+
+For production Windows authentication, route the site through IIS rather than exposing the Python server directly:
+
+**http://nsuan-ilpg01.gar.corp.intel.com/**
+
+SSO is not provided by port 3000 itself. The Python server must remain on the VM as the application backend, while IIS handles Windows authentication and proxies traffic to `127.0.0.1:3000`.
+
+## Recommended VM architecture
+
+Browser → IIS Windows authentication → `/api/me.aspx` identity endpoint
+
+Browser → IIS reverse proxy → Python HTTP server on `127.0.0.1:3000`
+
+The team should use an IIS hostname URL without `:3000` in the final configuration.
 
 ## Architecture
 
@@ -17,19 +37,35 @@ The dashboard does not receive a password. IIS authenticates the signed-in Windo
 
 ## Deploy
 
-1. Copy this folder to the VM, for example `C:\inetpub\wwwroot\AI-Adoption-Dashboard`.
-2. Open elevated PowerShell.
-3. Run:
+1. Copy the dashboard and these deployment files to `C:\inetpub\wwwroot\AI-Adoption-Dashboard` on the VM.
+2. Start the Python dashboard backend on the VM, preferably as a scheduled task or Windows service:
+
+    ```powershell
+    cd C:\inetpub\wwwroot\AI-Adoption-Dashboard
+    & .\.venv\Scripts\python.exe -m http.server 3000 --bind 127.0.0.1
+    ```
+
+3. Install IIS URL Rewrite and Application Request Routing (ARR) on the VM.
+4. Open elevated PowerShell and run:
+
+    ```powershell
+    Set-ExecutionPolicy -Scope Process Bypass
+    .\Setup-IIS-SSO.ps1 -SiteName "AI-Adoption-Dashboard" -Hostname "nsuan-ilpg01.gar.corp.intel.com" -Port 80
+    ```
+
+5. Restart IIS:
+
+    ```powershell
+    iisreset
+    ```
+
+6. Open `http://nsuan-ilpg01.gar.corp.intel.com/` from a domain laptop.
+
+For HTTPS, provide an approved certificate thumbprint and rerun the script:
 
 ```powershell
-Set-ExecutionPolicy -Scope Process Bypass
-.\Setup-IIS-SSO.ps1 -SiteName "AI-Adoption-Dashboard" -Hostname "ai-adoption-dashboard.corp.intel.com" -CertificateThumbprint "YOUR-CERTIFICATE-THUMBPRINT"
+.\Setup-IIS-SSO.ps1 -SiteName "AI-Adoption-Dashboard" -Hostname "nsuan-ilpg01.gar.corp.intel.com" -Port 443 -CertificateThumbprint "YOUR-CERTIFICATE-THUMBPRINT"
 ```
-
-4. Run `iisreset`.
-5. Open the HTTPS URL.
-
-If HTTP is sufficient for initial testing, omit `-CertificateThumbprint`. HTTPS and a certificate are strongly recommended for production.
 
 ## DNS and certificate
 

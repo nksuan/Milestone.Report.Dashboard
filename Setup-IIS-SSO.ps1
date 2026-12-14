@@ -1,15 +1,15 @@
 param(
-    [Parameter(Mandatory=$true)]
-    [string]$SiteName,
+    [string]$SiteName = 'AI-Adoption-Dashboard',
 
-    [Parameter(Mandatory=$true)]
-    [string]$Hostname,
+    [string]$Hostname = 'nsuan-ilpg01.gar.corp.intel.com',
 
-    [int]$Port = 443,
+    [int]$Port = 80,
 
     [string]$PhysicalPath = $PSScriptRoot,
 
-    [string]$CertificateThumbprint
+    [string]$CertificateThumbprint,
+
+    [int]$BackendPort = 3000
 )
 
 $ErrorActionPreference = 'Stop'
@@ -28,6 +28,12 @@ foreach ($feature in $features) {
 }
 
 Import-Module WebAdministration
+
+foreach ($moduleName in @('RewriteModule','ApplicationRequestRouting')) {
+    if (-not (Get-WebGlobalModule -Name $moduleName -ErrorAction SilentlyContinue)) {
+        Write-Warning "IIS module '$moduleName' is not installed. Install IIS URL Rewrite and Application Request Routing (ARR)."
+    }
+}
 
 if (-not (Test-Path "IIS:\Sites\$SiteName")) {
     New-Item "IIS:\Sites\$SiteName" -Bindings @{protocol='http';bindingInformation="*:80:$Hostname"} -PhysicalPath $PhysicalPath | Out-Null
@@ -48,6 +54,9 @@ if ($CertificateThumbprint) {
     New-Item -Path "IIS:\SslBindings\0.0.0.0!$Port" -Thumbprint $CertificateThumbprint -SSLFlags 0 -ErrorAction SilentlyContinue
     New-WebBinding -Name $SiteName -Protocol https -Port $Port -HostHeader $Hostname -SslFlags 0
 }
+
+Set-ItemProperty "IIS:\AppPools\DefaultAppPool" -Name processModel.identityType -Value 'NetworkService'
+Set-WebConfigurationProperty -pspath 'MACHINE/WEBROOT/APPHOST' -filter 'system.webServer/proxy' -name enabled -value True
 
 Write-Host "Configured IIS site $SiteName for $Hostname"
 Write-Host 'Intranet settings: add the hostname to browser Local intranet zone and enable integrated Windows authentication.'
