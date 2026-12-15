@@ -119,3 +119,9 @@ Entering an `@intel.com` email only checks its format; it does not prove that th
 - The activity history separately retains the latest 100 login, assessment, project, and user-management events.
 
 These records use browser `localStorage` and are therefore local to that browser/profile. They do not form a shared audit database and may be changed or deleted by someone using that browser profile.
+
+## Add project troubleshooting
+
+Project owners and the superuser can add projects from an owner's project detail popup. Select the owner, choose **+ Add project**, complete the project fields, and choose **Save project**.
+
+If the form does not open on the VM, update the checkout with `git pull origin main`, restart `Start-Dashboard.ps1`, then reload the browser with `Ctrl+F5`.

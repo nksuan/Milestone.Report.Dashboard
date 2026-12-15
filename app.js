@@ -351,6 +351,7 @@ const exportButton = document.getElementById('exportBtn');
 if (exportButton) exportButton.addEventListener('click',exportCsv);
 
 let activeProjectOwner = '';
+let editingProjectId = null;
 
 function openOwnerProjects(owner) {
   activeProjectOwner = owner;
@@ -401,16 +402,15 @@ function escapeAttribute(value) {
 
 function closeProjectModal() {
   const modal = document.getElementById('projectModal');
+  hideProjectForm();
   modal.classList.remove('open');
   modal.setAttribute('aria-hidden', 'true');
 }
 
 function showProjectForm() {
-  editingProjectId = editingProjectId || null;
-  if (!editingProjectId) {
-    document.getElementById('projectForm').reset();
-    document.querySelector('#projectForm button[type="submit"]').textContent = 'Save project';
-  }
+  editingProjectId = null;
+  document.getElementById('projectForm').reset();
+  document.querySelector('#projectForm button[type="submit"]').textContent = 'Save project';
   document.getElementById('projectDetailList').classList.add('hidden');
   document.getElementById('projectForm').classList.remove('hidden');
   document.getElementById('projectName').focus();
