@@ -1,6 +1,8 @@
 <%@ Page Language="C#" ResponseEncoding="UTF-8" %>
 <%@ Import Namespace="System.Security.Principal" %>
 <%@ Import Namespace="System.DirectoryServices.AccountManagement" %>
+<%@ Import Namespace="System" %>
+<%@ Import Namespace="System.Linq" %>
 <script runat="server">
 protected void Page_Load(object sender, EventArgs e)
 {

@@ -240,3 +240,37 @@ http://localhost:3000/?email=ngiap.kim.suan@intel.com
 ```
 
 The `email` parameter is ignored outside localhost.
+
+### Execution policy prompt
+
+When PowerShell asks whether to change execution policy, select **Y** or **A**. For the current process only:
+
+```powershell
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass -Force
+```
+
+### ServerManager module error
+
+The deployment script no longer depends on the optional `ServerManager` PowerShell module. It uses DISM plus IIS WebAdministration. Pull the latest script:
+
+```powershell
+cd C:\inetpub\AI-Adoption-Dashboard
+git pull origin main
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass -Force
+.\Setup-IIS-SSO.ps1
+```
+
+### SSO endpoint returns 404
+
+Confirm that the file exists:
+
+```powershell
+Test-Path C:\inetpub\AI-Adoption-Dashboard\api\me.aspx
+```
+
+Then install/recheck IIS ASP.NET and Windows Authentication features through the setup script. Restart IIS:
+
+```powershell
+iisreset
+.\Test-VM-Dashboard.ps1
+```

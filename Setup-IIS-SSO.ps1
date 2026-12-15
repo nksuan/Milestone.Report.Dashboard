@@ -14,16 +14,19 @@ if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administra
     throw 'Run this script from an elevated Administrator PowerShell.'
 }
 
-Import-Module ServerManager
-$features = @('Web-Server','Web-Windows-Auth','Web-Asp-Net45','Net-Framework-45-ASPNET')
-foreach ($featureName in $features) {
-    $feature = Get-WindowsFeature $featureName -ErrorAction SilentlyContinue
-    if ($feature -and $feature.InstallState -ne 'Installed') {
-        Install-WindowsFeature $featureName | Out-Null
+Import-Module WebAdministration -ErrorAction Stop
+
+if (Get-Command dism.exe -ErrorAction SilentlyContinue) {
+    $dismFeatures = @(
+        'IIS-WebServerRole',
+        'IIS-WebServer',
+        'IIS-WindowsAuthentication',
+        'IIS-ASPNET45'
+    )
+    foreach ($featureName in $dismFeatures) {
+        & dism.exe /Online /Enable-Feature /FeatureName:$featureName /All /NoRestart 2>$null | Out-Null
     }
 }
-
-Import-Module WebAdministration
 
 $appPoolName = "${SiteName}-AppPool"
 if (-not (Test-Path "IIS:\AppPools\$appPoolName")) {
@@ -56,3 +59,8 @@ Write-Host "IIS site '$SiteName' configured."
 Write-Host "Physical path: $PhysicalPath"
 Write-Host "Team URL: $scheme`://$Hostname/"
 Write-Host 'Test SSO endpoint: '$scheme`://$Hostname/api/me.aspx
+
+$mePage = Join-Path $PhysicalPath 'api\me.aspx'
+if (-not (Test-Path $mePage)) {
+    Write-Warning "SSO endpoint is missing: $mePage"
+}
