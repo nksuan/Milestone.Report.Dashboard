@@ -448,18 +448,20 @@ function deleteProject(id) {
 }
 
 function resolveManualLogin() {
-  const email = (sessionStorage.getItem('rpe-manual-email') || '').trim().toLowerCase();
+  const email = (localStorage.getItem('rpe-manual-email') || '').trim().toLowerCase();
   signedInEmail = email;
   signedInOwner = owners.find(owner => owner.email.toLowerCase() === email) || null;
 
   const loginModal = document.getElementById('loginModal');
   if (!isValidIntelEmail(email)) {
     loginModal.classList.remove('hidden');
+    loginModal.style.display = 'grid';
     loginModal.setAttribute('aria-hidden', 'false');
     return;
   }
 
   loginModal.classList.add('hidden');
+  loginModal.style.display = 'none';
   loginModal.setAttribute('aria-hidden', 'true');
 
   const identity = document.getElementById('signedIdentity');
@@ -486,6 +488,7 @@ function handleManualLogin(event) {
   }
 
   sessionStorage.setItem('rpe-manual-email', email);
+  localStorage.setItem('rpe-manual-email', email);
   error.textContent = '';
   resolveManualLogin();
   paintOverview();
@@ -493,6 +496,7 @@ function handleManualLogin(event) {
 
 function logoutManualLogin() {
   sessionStorage.removeItem('rpe-manual-email');
+  localStorage.removeItem('rpe-manual-email');
   signedInEmail = '';
   signedInOwner = null;
   document.getElementById('loginEmail').value = '';
