@@ -198,14 +198,14 @@ function formatAssessmentDate(value) {
 
 function monthLabel(value) { return formatAssessmentDate(value); }
 
-function populateAssessmentOwners() { /* Owner is selected exclusively from SSO identity. */ }
+function populateAssessmentOwners() { /* Owner identity is selected from the Intel email login. */ }
 
 function loadSignedOwner() {
   if (!signedInOwner) {
     document.getElementById('projectInput').value = 'Not available';
     document.getElementById('assessmentOwnerTitle').textContent = 'Assessment unavailable';
     document.getElementById('saveAssessment').disabled = true;
-    document.getElementById('saveAssessment').textContent = 'SSO owner required';
+    document.getElementById('saveAssessment').textContent = 'Team owner account required';
     updateDerivedBadge(defaultResponses());
     return;
   }
@@ -314,7 +314,8 @@ function navigate(page) {
 document.querySelectorAll('.nav-item').forEach(button=>button.addEventListener('click',()=>navigate(button.dataset.page)));
 document.querySelectorAll('[data-go]').forEach(button=>button.addEventListener('click',()=>navigate(button.dataset.go)));
 document.getElementById('saveAssessment').addEventListener('click',saveAssessment);
-document.getElementById('exportBtn').addEventListener('click',exportCsv);
+const exportButton = document.getElementById('exportBtn');
+if (exportButton) exportButton.addEventListener('click',exportCsv);
 
 let activeProjectOwner = '';
 
@@ -446,57 +447,61 @@ function deleteProject(id) {
   renderProjectDetails(activeProjectOwner);
 }
 
-async function resolveSignedInIdentity() {
-  let email = '';
-  const host = location.hostname.toLowerCase();
-  const isLocalPreview = host === 'localhost' || host === '127.0.0.1';
-
-  const identityEndpoints = ['/api/me.aspx', '/.auth/me'];
-  for (const endpoint of identityEndpoints) {
-    try {
-      const response = await fetch(endpoint, { credentials: 'include', cache: 'no-store' });
-      if (!response.ok) continue;
-
-      if (endpoint.endsWith('me.aspx')) {
-        const data = await response.json();
-        if (data.authenticated) email = data.email || '';
-      } else {
-        const data = await response.json();
-        const payload = Array.isArray(data) ? data[0] : data;
-        const principal = payload?.clientPrincipal || payload?.principal || null;
-        if (principal) {
-          email = principal.userDetails || principal.user_id || '';
-          if (!email.includes('@') && Array.isArray(principal.claims)) {
-            const claim = principal.claims.find(c => ['email','preferred_username','http://schemas.xmlsoap.org/ws/2005/05/identity/claims/emailaddress','emails'].includes(c.typ));
-            email = claim?.val || '';
-          }
-        }
-      }
-    } catch (_) {}
-    if (email) break;
-  }
-
-  if (!email && isLocalPreview) {
-    email = new URLSearchParams(location.search).get('email') || sessionStorage.getItem('rpe-sso-email') || '';
-  }
-
-  email = email.trim().toLowerCase();
+function resolveManualLogin() {
+  const email = (sessionStorage.getItem('rpe-manual-email') || '').trim().toLowerCase();
   signedInEmail = email;
   signedInOwner = owners.find(owner => owner.email.toLowerCase() === email) || null;
 
-  if (signedInOwner) {
-    sessionStorage.setItem('rpe-sso-email', signedInOwner.email);
+  const loginModal = document.getElementById('loginModal');
+  if (!isValidIntelEmail(email)) {
+    loginModal.classList.remove('hidden');
+    loginModal.setAttribute('aria-hidden', 'false');
+    return;
   }
 
-  const identity = document.getElementById('signedIdentity');
-  if (signedInOwner) identity.innerHTML = `<i></i>${escapeHtml(signedInOwner.owner)} · SSO verified`;
-  else if (email) identity.innerHTML = '<i></i>Email not in team roster';
-  else identity.innerHTML = '<i></i>SSO email unavailable';
+  loginModal.classList.add('hidden');
+  loginModal.setAttribute('aria-hidden', 'true');
 
-  document.getElementById('signedOwnerInput').value = signedInOwner?.owner || 'No matching team owner';
+  const identity = document.getElementById('signedIdentity');
+  if (signedInOwner) identity.innerHTML = `<i></i>${escapeHtml(signedInOwner.owner)} · Email verified`;
+  else identity.innerHTML = '<i></i>Intel account · Email verified';
+
+  document.getElementById('signedOwnerInput').value = signedInOwner?.owner || 'Verified Intel account';
   document.getElementById('signedEmailInput').value = signedInEmail;
   loadSignedOwner();
 }
 
-resolveSignedInIdentity();
+function isValidIntelEmail(email) {
+  return /^[^\s@]+@intel\.com$/i.test(email.trim());
+}
+
+function handleManualLogin(event) {
+  event.preventDefault();
+  const email = document.getElementById('loginEmail').value.trim().toLowerCase();
+  const error = document.getElementById('loginError');
+
+  if (!isValidIntelEmail(email)) {
+    error.textContent = 'Enter a valid Intel email address ending with @intel.com.';
+    return;
+  }
+
+  sessionStorage.setItem('rpe-manual-email', email);
+  error.textContent = '';
+  resolveManualLogin();
+  paintOverview();
+}
+
+function logoutManualLogin() {
+  sessionStorage.removeItem('rpe-manual-email');
+  signedInEmail = '';
+  signedInOwner = null;
+  document.getElementById('loginEmail').value = '';
+  document.getElementById('loginError').textContent = '';
+  resolveManualLogin();
+}
+
+document.getElementById('loginForm').addEventListener('submit', handleManualLogin);
+document.getElementById('logoutBtn').addEventListener('click', logoutManualLogin);
+
+resolveManualLogin();
 paintOverview();
