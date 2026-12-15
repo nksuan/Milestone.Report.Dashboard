@@ -3,8 +3,7 @@ param(
     [string]$Hostname = 'nsuan-ilpg01.gar.corp.intel.com',
     [int]$Port = 80,
     [string]$PhysicalPath = $PSScriptRoot,
-    [string]$CertificateThumbprint,
-    [int]$BackendPort = 3000
+    [string]$CertificateThumbprint
 )
 
 $ErrorActionPreference = 'Stop'
@@ -12,51 +11,48 @@ $ErrorActionPreference = 'Stop'
 $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
 $principal = New-Object Security.Principal.WindowsPrincipal($identity)
 if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
-    throw 'Run this script in an elevated PowerShell terminal.'
+    throw 'Run this script from an elevated Administrator PowerShell.'
 }
 
 Import-Module ServerManager
 $features = @('Web-Server','Web-Windows-Auth','Web-Asp-Net45','Net-Framework-45-ASPNET')
-foreach ($feature in $features) {
-    $featureInfo = Get-WindowsFeature $feature -ErrorAction SilentlyContinue
-    if ($featureInfo -and $featureInfo.InstallState -ne 'Installed') {
-        Install-WindowsFeature $feature | Out-Null
+foreach ($featureName in $features) {
+    $feature = Get-WindowsFeature $featureName -ErrorAction SilentlyContinue
+    if ($feature -and $feature.InstallState -ne 'Installed') {
+        Install-WindowsFeature $featureName | Out-Null
     }
 }
 
-$appcmd = Join-Path $env:SystemRoot 'System32\inetsrv\appcmd.exe'
-if (-not (Test-Path $appcmd)) { throw 'IIS appcmd.exe was not found.' }
+Import-Module WebAdministration
 
-& $appcmd add apppool ('/name:{0}-Backend' -f $SiteName) '/processModel.identityType:NetworkService' 2>$null
-& $appcmd set apppool ('/apppool.name:{0}-Backend' -f $SiteName) '/processModel.identityType:NetworkService'
+$appPoolName = "${SiteName}-AppPool"
+if (-not (Test-Path "IIS:\AppPools\$appPoolName")) {
+    New-WebAppPool -Name $appPoolName | Out-Null
+}
+Set-ItemProperty "IIS:\AppPools\$appPoolName" -Name managedRuntimeVersion -Value 'v4.0'
+Set-ItemProperty "IIS:\AppPools\$appPoolName" -Name processModel.identityType -Value 'ApplicationPoolIdentity'
 
-$existingSite = & $appcmd list site $SiteName 2>$null
-if (-not $existingSite) {
-    & $appcmd add site ('/site.name:{0}' -f $SiteName) ('/physicalPath:{0}' -f $PhysicalPath)
+if (-not (Test-Path "IIS:\Sites\$SiteName")) {
+    New-Website -Name $SiteName -PhysicalPath $PhysicalPath -ApplicationPool $appPoolName -Port $Port -HostHeader $Hostname | Out-Null
+} else {
+    Set-ItemProperty "IIS:\Sites\$SiteName" -Name physicalPath -Value $PhysicalPath
+    Set-ItemProperty "IIS:\Sites\$SiteName" -Name applicationPool -Value $appPoolName
+    Get-WebBinding -Name $SiteName -Protocol http -ErrorAction SilentlyContinue | Remove-WebBinding
+    New-WebBinding -Name $SiteName -Protocol http -Port $Port -HostHeader $Hostname
 }
 
-& $appcmd set site ('/site.name:{0}' -f $SiteName) ('/physicalPath:{0}' -f $PhysicalPath)
-& $appcmd set site ('/site.name:{0}' -f $SiteName) ('/bindings:http/*:{0}:{1}' -f $Port,$Hostname)
-& $appcmd set app ('/app.name:{0}/' -f $SiteName) ('/applicationPool:{0}-Backend' -f $SiteName)
+Set-WebConfigurationProperty -Filter '/system.webServer/security/authentication/anonymousAuthentication' -Name enabled -Value $false -Location $SiteName
+Set-WebConfigurationProperty -Filter '/system.webServer/security/authentication/windowsAuthentication' -Name enabled -Value $true -Location $SiteName
+Set-WebConfigurationProperty -Filter '/system.webServer/security/authentication/windowsAuthentication/providers' -Name enabled -Value $true -Location $SiteName
 
-& $appcmd set config $SiteName '/section:system.webServer/security/authentication/anonymousAuthentication' '/enabled:false' '/commit:apphost'
-& $appcmd set config $SiteName '/section:system.webServer/security/authentication/windowsAuthentication' '/enabled:true' '/commit:apphost'
-& $appcmd set config $SiteName '/section:system.webServer/proxy' '/enabled:true' '/preserveHostHeader:true' '/commit:apphost'
-
-$backendScript = Join-Path $PhysicalPath 'Start-DashboardBackend.ps1'
-$action = New-ScheduledTaskAction -Execute (Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe') -Argument ('-NoProfile -ExecutionPolicy Bypass -File "{0}"' -f $backendScript)
-$trigger = New-ScheduledTaskTrigger -AtStartup
-Register-ScheduledTask -TaskName 'AI-Adoption-Dashboard-Backend' -Action $action -Trigger $trigger -Description 'Runs the AI Adoption Dashboard backend on 127.0.0.1:3000' -User 'SYSTEM' -RunLevel Highest -Force | Out-Null
-Start-ScheduledTask -TaskName 'AI-Adoption-Dashboard-Backend'
-
-& $appcmd start site ('/site.name:{0}' -f $SiteName)
+Start-Website -Name $SiteName
+& "$env:SystemRoot\System32\inetsrv\appcmd.exe" set config $SiteName '/section:system.webServer/defaultDocument' '/enabled:true' '/commit:apphost' 2>$null
+& iisreset
 
 $scheme = 'http'
 if ($CertificateThumbprint) { $scheme = 'https' }
-$portSuffix = ''
-if ($Port -ne 80 -and $Port -ne 443) { $portSuffix = (':{0}' -f $Port) }
 
-Write-Host ('Configured IIS site {0}' -f $SiteName)
-Write-Host ('Physical path: {0}' -f $PhysicalPath)
-Write-Host ('Team URL: {0}://{1}{2}/' -f $scheme,$Hostname,$portSuffix)
-Write-Host 'Restart IIS with iisreset after installing URL Rewrite and ARR.'
+Write-Host "IIS site '$SiteName' configured."
+Write-Host "Physical path: $PhysicalPath"
+Write-Host "Team URL: $scheme`://$Hostname/"
+Write-Host 'Test SSO endpoint: '$scheme`://$Hostname/api/me.aspx

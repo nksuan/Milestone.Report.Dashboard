@@ -1,154 +1,65 @@
 # Host the dashboard on Windows VM `nsuan-ilpg01.gar.corp.intel.com`
 
+# VM deployment: AI Adoption Dashboard
+
+The dashboard is static and should be hosted directly by IIS. Python is not required in production.
+
 ## Team URL
 
-For initial HTTP deployment:
-
-**http://nsuan-ilpg01.gar.corp.intel.com:3000/**
-
-For production Windows authentication, route the site through IIS rather than exposing the Python server directly:
-
-**http://nsuan-ilpg01.gar.corp.intel.com/**
-
-SSO is not provided by port 3000 itself. The Python server must remain on the VM as the application backend, while IIS handles Windows authentication and proxies traffic to `127.0.0.1:3000`.
-
-## Recommended VM architecture
-
-Browser → IIS Windows authentication → `/api/me.aspx` identity endpoint
-
-Browser → IIS reverse proxy → Python HTTP server on `127.0.0.1:3000`
-
-The team should use an IIS hostname URL without `:3000` in the final configuration.
-
-## Architecture
-
-Browser -> IIS HTTPS hostname -> Windows Authentication (Negotiate/NTLM) -> `/api/me.aspx` -> dashboard
-
-The dashboard does not receive a password. IIS authenticates the signed-in Windows domain account and `/api/me.aspx` returns that user's email and display name.
-
-## VM requirements
-
-- Windows Server VM joined to the Intel corporate domain
-- DNS record for the dashboard hostname
-- TLS certificate for the hostname
-- IIS / ASP.NET 4.8
-- Users must be able to reach the VM by hostname
-- Domain account lookup must be allowed for `DefaultAppPool` or DirectoryServices must return email addresses
-
-## Deploy
-
-1. Copy the dashboard and these deployment files to `C:\inetpub\wwwroot\AI-Adoption-Dashboard` on the VM.
-2. Start the Python dashboard backend on the VM, preferably as a scheduled task or Windows service:
-
-    ```powershell
-    cd C:\inetpub\wwwroot\AI-Adoption-Dashboard
-    & .\.venv\Scripts\python.exe -m http.server 3000 --bind 127.0.0.1
-    ```
-
-3. Install IIS URL Rewrite and Application Request Routing (ARR) on the VM.
-4. Open elevated PowerShell and run:
-
-    ```powershell
-    Set-ExecutionPolicy -Scope Process Bypass
-    .\Setup-IIS-SSO.ps1 -SiteName "AI-Adoption-Dashboard" -Hostname "nsuan-ilpg01.gar.corp.intel.com" -Port 80
-    ```
-
-5. Restart IIS:
-
-    ```powershell
-    iisreset
-    ```
-
-6. Open `http://nsuan-ilpg01.gar.corp.intel.com/` from a domain laptop.
-
-For HTTPS, provide an approved certificate thumbprint and rerun the script:
-
-```powershell
-.\Setup-IIS-SSO.ps1 -SiteName "AI-Adoption-Dashboard" -Hostname "nsuan-ilpg01.gar.corp.intel.com" -Port 443 -CertificateThumbprint "YOUR-CERTIFICATE-THUMBPRINT"
+```text
+http://nsuan-ilpg01.gar.corp.intel.com/
 ```
 
-## DNS and certificate
+## Run on the VM
 
-The system administrator should create a DNS A record for the VM and bind an approved TLS certificate. The browser must trust the certificate chain.
-
-## Browser intranet configuration
-
-For automatic domain sign-in without a password prompt:
-
-- Add `http://hostname` and `https://hostname` to the browser Local intranet zone.
-- Enable Integrated Windows Authentication in Internet Explorer / Edge / Chrome policy.
-- Chrome and Edge can use Windows integrated authentication after the hostname is in the Local intranet zone.
-- Firefox: set `network.automatic-ntlm-auth.trusted-uris` to the hostname if required by team policy.
-
-## Local preview
-
-The existing localhost preview can use `?email=<team-email>` only for testing. This query fallback is ignored for non-localhost deployments.
-
-## 1. Start the Python backend on `127.0.0.1:3000`
-
-Open the dashboard folder on the VM and start the backend from elevated or normal PowerShell:
+Open an Administrator PowerShell prompt in the deployment folder:
 
 ```powershell
-cd C:\inetpub\wwwroot\AI-Adoption-Dashboard
-& .\.venv\Scripts\python.exe -m http.server 3000 --bind 127.0.0.1
+cd C:\inetpub\AI-Adoption-Dashboard
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+.\Setup-IIS-SSO.ps1
+.\Test-VM-Dashboard.ps1
 ```
 
-Keep this terminal open for testing. For automatic startup after reboot, create a Windows Scheduled Task:
+If running from Command Prompt instead of PowerShell:
+
+```bat
+powershell -NoProfile -ExecutionPolicy Bypass -Command "cd C:\inetpub\AI-Adoption-Dashboard; Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass; .\Setup-IIS-SSO.ps1"
+powershell -NoProfile -ExecutionPolicy Bypass -File "C:\inetpub\AI-Adoption-Dashboard\Test-VM-Dashboard.ps1"
+```
+
+## What Setup-IIS-SSO.ps1 configures
+
+- IIS and ASP.NET features
+- Windows Authentication
+- Anonymous Authentication disabled
+- IIS application pool
+- Dashboard physical path
+- Hostname and port 80 binding
+- `index.html` default document
+
+## Required Windows Authentication endpoint
+
+IIS serves `/api/me.aspx`, which resolves the signed-in Windows account to an email address.
+
+Test directly:
 
 ```powershell
-$action = New-ScheduledTaskAction `
-    -Execute "C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe" `
-    -Argument '-NoProfile -ExecutionPolicy Bypass -File "C:\inetpub\wwwroot\AI-Adoption-Dashboard\Start-DashboardBackend.ps1"'
-
-$trigger = New-ScheduledTaskTrigger -AtStartup
-
-Register-ScheduledTask `
-    -TaskName "AI-Adoption-Dashboard-Backend" `
-    -Action $action `
-    -Trigger $trigger `
-    -Description "Runs the AI Adoption Dashboard on 127.0.0.1:3000" `
-    -User "SYSTEM" `
-    -RunLevel Highest `
-    -Force
-
-Start-ScheduledTask -TaskName "AI-Adoption-Dashboard-Backend"
+Invoke-WebRequest 'http://nsuan-ilpg01.gar.corp.intel.com/api/me.aspx' -UseBasicParsing
 ```
 
-Verify the listener:
+## Laptop setup
 
-```powershell
-Get-NetTCPConnection -State Listen -LocalAddress 127.0.0.1 -LocalPort 3000
-Invoke-WebRequest http://127.0.0.1:3000/ -UseBasicParsing
-```
+Add `http://nsuan-ilpg01.gar.corp.intel.com` to the Local intranet zone and enable integrated Windows authentication in Microsoft Edge or Chrome.
 
-Do not open port 3000 in the firewall; users will connect through IIS.
+## Firewall and DNS
 
-## 2. Install IIS URL Rewrite and Application Request Routing
+Allow inbound TCP port 80 or 443 in Windows Firewall and any external VM/network firewall. Configure DNS so the VM hostname resolves to the VM IP address.
 
-Install both IIS extensions on the VM:
+## Troubleshooting
 
-1. Open **IIS Manager**.
-2. Select the server node, then open **Get New Web Platform Components**.
-3. Search for and install **URL Rewrite 2.1**.
-4. Search for and install **Application Request Routing 3.0**.
-5. In IIS Manager, select the server node.
-6. Open **Application Request Routing Cache**.
-7. Select **Server Proxy Settings**.
-8. Enable **Enable proxy** and click **Apply**.
-9. Run `iisreset` from elevated PowerShell.
-
-If your VM has approved package access, download and install the official IIS Microsoft extensions from:
-
-- URL Rewrite: `https://www.iis.net/downloads/microsoft/url-rewrite`
-- Application Request Routing: `https://www.iis.net/downloads/microsoft/application-request-routing`
-
-After installation, IIS must show these modules:
-
-```powershell
-Import-Module WebAdministration
-Get-WebGlobalModule | Where-Object Name -Match 'Rewrite|ApplicationRequestRouting'
-```
-
-The team URL is:
-
-**http://nsuan-ilpg01.gar.corp.intel.com/**
+- Default IIS page: run `Setup-IIS-SSO.ps1` and verify the physical path.
+- 401 or login prompt: verify Windows Authentication and Local intranet settings.
+- 404 for `/api/me.aspx`: verify ASP.NET is installed and the file exists in the deployment folder.
+- Email not in roster: confirm the `/api/me.aspx` email value exactly matches the owner email list.
+- HTTPS certificate errors: use an approved TLS certificate and HTTPS binding before production use.
