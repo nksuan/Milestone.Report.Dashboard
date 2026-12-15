@@ -50,6 +50,10 @@ Invoke-WebRequest http://127.0.0.1:3000/ -UseBasicParsing
 Get-NetTCPConnection -State Listen -LocalPort 3000
 ```
 
+## HTTP browser compatibility
+
+The dashboard uses an HTTP-compatible project ID generator because `crypto.randomUUID()` is unavailable on many HTTP browser contexts.
+
 ## If the laptop remains on the login page
 
 1. Pull and restart the VM server.

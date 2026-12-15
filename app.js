@@ -71,16 +71,16 @@ let projectRecords = JSON.parse(localStorage.getItem(projectStorageKey) || '[]')
 
 if (!projectRecords.length) {
   projectRecords = [
-    { id: crypto.randomUUID(), owner: 'Suan, Ngiap Kim', name: 'RPE PHI Management', url: '', description: 'Management reporting and forecasting support for RPE PHI data.', howToUse: 'Select the required report, filter parameters, and refresh the dashboard.', limitations: 'Dependent on source report availability and approved access.', humanSteps: 'Review inputs and validate outputs before distribution.', roi: 'Faster recurring management reporting.' },
-    { id: crypto.randomUUID(), owner: 'Tan, Chong Thai', name: 'RPE Dashboard', url: '', description: 'Dashboard for RPE project and engineering insights.', howToUse: 'Open the dashboard and filter by required project or period.', limitations: 'Requires source data refresh and approved access.', humanSteps: 'Check source completeness and interpret exceptions.', roi: 'Reduced manual reporting effort.' },
-    { id: crypto.randomUUID(), owner: 'Soo, Tze Chuan', name: 'UBE & IUFF Export', url: '', description: 'Automated export workflow for UBE and IUFF data.', howToUse: 'Enter required parameters and run the export.', limitations: 'Source data scope and account permissions apply.', humanSteps: 'Confirm output scope and review exceptions.', roi: 'Targeted export can be completed in approximately 30 seconds.' },
-    { id: crypto.randomUUID(), owner: 'Leong, Jimn Cheng', name: 'BS Dashboard', url: '', description: 'Business-summary dashboard for recurring project reporting.', howToUse: 'Refresh data and review the dashboard views.', limitations: 'Data latency and source availability may affect freshness.', humanSteps: 'Validate figures and add management interpretation.', roi: 'Automated recurring status reporting.' },
-    { id: crypto.randomUUID(), owner: 'Mustafa, Nur Raihan', name: 'PPVm RV Status Update', url: '', description: 'Status-update and tracking project for PPVm RV work.', howToUse: 'Refresh or update status inputs and review exceptions.', limitations: 'Requires accurate source status data.', humanSteps: 'Verify exceptional items with the responsible team.', roi: 'Improved status visibility and update cycle.' },
-    { id: crypto.randomUUID(), owner: 'Norazman, Nurul Nurain', name: 'CARV DEDC & Reject Unit Tracker', url: '', description: 'Tracks CARV DEDC activity and reject units.', howToUse: 'Update or refresh source data and review tracker views.', limitations: 'Dependent on source unit and reject data quality.', humanSteps: 'Investigate outliers and confirm disposition.', roi: 'Faster reject-unit tracking and follow-up.' },
-    { id: crypto.randomUUID(), owner: 'Baharuddin, Aliyah', name: 'BI TP Comparison', url: '', description: 'Comparison report for TP BI analysis.', howToUse: 'Select comparison periods and review variance views.', limitations: 'Only reflects available and reconciled source periods.', humanSteps: 'Validate variances and explain business impact.', roi: 'Reduced manual comparison analysis.' },
-    { id: crypto.randomUUID(), owner: 'Ooi, Kai Zheng', name: 'BI HDBI Memory vs Stress-Time Dashboard', url: '', description: 'Compares HDBI memory behavior with stress time.', howToUse: 'Filter test parameters and review trend comparisons.', limitations: 'Requires complete HDBI test datasets.', humanSteps: 'Review anomalies and correlate with test context.', roi: 'Faster performance comparison.' },
-    { id: crypto.randomUUID(), owner: 'Ooi, Kai Zheng', name: 'BI HDBI Performance Report', url: '', description: 'Standardized HDBI performance report.', howToUse: 'Refresh source data and export or review the report.', limitations: 'Source freshness and test coverage can affect results.', humanSteps: 'Review performance exceptions before distribution.', roi: 'Repeatable performance reporting.' },
-    { id: crypto.randomUUID(), owner: 'Ooi, Kai Zheng', name: '6274 EQA DPM Summary', url: '', description: 'DPM summary report for 6274 EQA activities.', howToUse: 'Refresh data, filter product or period, and review DPM views.', limitations: 'Dependent on EQA data completeness and refresh timing.', humanSteps: 'Validate summary totals and explain significant movements.', roi: 'Improved DPM visibility and reporting speed.' }
+    { id: generateId(), owner: 'Suan, Ngiap Kim', name: 'RPE PHI Management', url: '', description: 'Management reporting and forecasting support for RPE PHI data.', howToUse: 'Select the required report, filter parameters, and refresh the dashboard.', limitations: 'Dependent on source report availability and approved access.', humanSteps: 'Review inputs and validate outputs before distribution.', roi: 'Faster recurring management reporting.' },
+    { id: generateId(), owner: 'Tan, Chong Thai', name: 'RPE Dashboard', url: '', description: 'Dashboard for RPE project and engineering insights.', howToUse: 'Open the dashboard and filter by required project or period.', limitations: 'Requires source data refresh and approved access.', humanSteps: 'Check source completeness and interpret exceptions.', roi: 'Reduced manual reporting effort.' },
+    { id: generateId(), owner: 'Soo, Tze Chuan', name: 'UBE & IUFF Export', url: '', description: 'Automated export workflow for UBE and IUFF data.', howToUse: 'Enter required parameters and run the export.', limitations: 'Source data scope and account permissions apply.', humanSteps: 'Confirm output scope and review exceptions.', roi: 'Targeted export can be completed in approximately 30 seconds.' },
+    { id: generateId(), owner: 'Leong, Jimn Cheng', name: 'BS Dashboard', url: '', description: 'Business-summary dashboard for recurring project reporting.', howToUse: 'Refresh data and review the dashboard views.', limitations: 'Data latency and source availability may affect freshness.', humanSteps: 'Validate figures and add management interpretation.', roi: 'Automated recurring status reporting.' },
+    { id: generateId(), owner: 'Mustafa, Nur Raihan', name: 'PPVm RV Status Update', url: '', description: 'Status-update and tracking project for PPVm RV work.', howToUse: 'Refresh or update status inputs and review exceptions.', limitations: 'Requires accurate source status data.', humanSteps: 'Verify exceptional items with the responsible team.', roi: 'Improved status visibility and update cycle.' },
+    { id: generateId(), owner: 'Norazman, Nurul Nurain', name: 'CARV DEDC & Reject Unit Tracker', url: '', description: 'Tracks CARV DEDC activity and reject units.', howToUse: 'Update or refresh source data and review tracker views.', limitations: 'Dependent on source unit and reject data quality.', humanSteps: 'Investigate outliers and confirm disposition.', roi: 'Faster reject-unit tracking and follow-up.' },
+    { id: generateId(), owner: 'Baharuddin, Aliyah', name: 'BI TP Comparison', url: '', description: 'Comparison report for TP BI analysis.', howToUse: 'Select comparison periods and review variance views.', limitations: 'Only reflects available and reconciled source periods.', humanSteps: 'Validate variances and explain business impact.', roi: 'Reduced manual comparison analysis.' },
+    { id: generateId(), owner: 'Ooi, Kai Zheng', name: 'BI HDBI Memory vs Stress-Time Dashboard', url: '', description: 'Compares HDBI memory behavior with stress time.', howToUse: 'Filter test parameters and review trend comparisons.', limitations: 'Requires complete HDBI test datasets.', humanSteps: 'Review anomalies and correlate with test context.', roi: 'Faster performance comparison.' },
+    { id: generateId(), owner: 'Ooi, Kai Zheng', name: 'BI HDBI Performance Report', url: '', description: 'Standardized HDBI performance report.', howToUse: 'Refresh source data and export or review the report.', limitations: 'Source freshness and test coverage can affect results.', humanSteps: 'Review performance exceptions before distribution.', roi: 'Repeatable performance reporting.' },
+    { id: generateId(), owner: 'Ooi, Kai Zheng', name: '6274 EQA DPM Summary', url: '', description: 'DPM summary report for 6274 EQA activities.', howToUse: 'Refresh data, filter product or period, and review DPM views.', limitations: 'Dependent on EQA data completeness and refresh timing.', humanSteps: 'Validate summary totals and explain significant movements.', roi: 'Improved DPM visibility and reporting speed.' }
   ];
   localStorage.setItem(projectStorageKey, JSON.stringify(projectRecords));
 }
@@ -414,7 +414,7 @@ function saveProject(event) {
       showToast('Project not found');
     }
   } else {
-    const newProject = { id: crypto.randomUUID(), owner: activeProjectOwner, ...values };
+    const newProject = { id: generateId(), owner: activeProjectOwner, ...values };
     projectRecords.push(newProject);
     showToast('Project saved');
   }
@@ -509,3 +509,10 @@ document.getElementById('logoutBtn').addEventListener('click', logoutManualLogin
 
 resolveManualLogin();
 paintOverview();
+
+function generateId() {
+  if (window.crypto && typeof window.crypto.randomUUID === 'function') {
+    return window.crypto.randomUUID();
+  }
+  return `project-${Date.now()}-${Math.random().toString(36).slice(2,10)}`;
+}
