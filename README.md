@@ -10,18 +10,13 @@ http://nsuan-ilpg01.gar.corp.intel.com:3000/
 
 ## Login
 
-Users enter an email address ending with `@intel.com`.
+Enter an email address ending with `@intel.com`, then select **Continue**.
 
-- The email format is validated in the browser.
-- The email is retained for the browser session.
-- Users matching the owner roster can submit assessments and manage their projects.
-- Other Intel users can open the dashboard but cannot manage owner-specific records.
+This is a manual access screen. It does not verify an SSO password or authenticate credentials.
 
-This is a manual access screen, not credential authentication or verified SSO.
+## VM startup
 
-## Run on the VM
-
-Open Administrator PowerShell and run:
+Run in Administrator PowerShell:
 
 ```powershell
 cd C:\inetpub\AI-Adoption-Dashboard
@@ -30,13 +25,9 @@ Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 .\Start-Dashboard.ps1
 ```
 
-Keep the PowerShell window open. It serves the dashboard on:
+Keep the terminal open. The startup script uses `dashboard_server.py` and sends no-cache headers.
 
-```text
-http://0.0.0.0:3000
-```
-
-## Initial deployment
+## First-time VM deployment
 
 ```powershell
 mkdir C:\inetpub\AI-Adoption-Dashboard
@@ -46,87 +37,46 @@ Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 .\Start-Dashboard.ps1
 ```
 
-## Automatic startup
-
-Use Windows Task Scheduler:
-
-1. Create a task named `RPE-AI-Adoption-Dashboard`.
-2. Select **Run whether user is logged on or not**.
-3. Select **Run with highest privileges**.
-4. Add **At startup** as the trigger.
-5. Set the action:
-
-```text
-Program/script:
-C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
-
-Arguments:
--NoProfile -ExecutionPolicy Bypass -File C:\inetpub\AI-Adoption-Dashboard\Start-Dashboard.ps1
-```
-
-## Firewall
-
-Allow inbound TCP port 3000:
+## Windows Firewall
 
 ```powershell
-New-NetFirewallRule `
-  -DisplayName 'RPE AI Adoption Dashboard 3000' `
-  -Direction Inbound `
-  -Protocol TCP `
-  -LocalPort 3000 `
-  -Action Allow
+New-NetFirewallRule -DisplayName 'RPE AI Adoption Dashboard 3000' -Direction Inbound -Protocol TCP -LocalPort 3000 -Action Allow
 ```
 
 ## Verification
-
-On the VM:
 
 ```powershell
 Invoke-WebRequest http://127.0.0.1:3000/ -UseBasicParsing
 Get-NetTCPConnection -State Listen -LocalPort 3000
 ```
 
-On a laptop:
+## If the laptop remains on the login page
 
-```text
-http://nsuan-ilpg01.gar.corp.intel.com:3000/
-```
+1. Pull and restart the VM server.
+2. Close the dashboard browser tab.
+3. Open `http://nsuan-ilpg01.gar.corp.intel.com:3000/`.
+4. Press `Ctrl+F5`.
+5. Enter a valid `*@intel.com` email address.
+6. Select **Continue**.
+
+## Automatic startup
+
+Create a Task Scheduler task named `RPE-AI-Adoption-Dashboard`:
+
+- Run whether the user is logged on or not.
+- Run with highest privileges.
+- Trigger: At startup.
+- Program: `C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe`
+- Arguments: `-NoProfile -ExecutionPolicy Bypass -File C:\inetpub\AI-Adoption-Dashboard\Start-Dashboard.ps1`
 
 ## Data storage
 
-Assessments and projects are stored in browser `localStorage` and `sessionStorage`.
-
-- Data is browser-specific.
-- Clearing browser storage removes the data.
-- Shared team-wide storage requires a database or internal API.
+Assessments and projects are stored in browser `localStorage`. Data is browser-specific until a shared database or API is implemented.
 
 ## Files
 
-- `index.html` - Dashboard and login page
-- `styles.css` - Dashboard styling
-- `app.js` - Dashboard, questionnaire, project, and login logic
-- `Start-Dashboard.ps1` - VM startup script
-
-## If the login page remains open
-
-1. Stop and restart the VM dashboard server.
-2. Pull the latest repository files:
-
-```powershell
-cd C:\inetpub\AI-Adoption-Dashboard
-git pull origin main
-```
-
-3. Clear the dashboard login on the laptop:
-
-```text
-Press F12 > Application > Local Storage > delete rpe-manual-email
-```
-
-4. Reload with a cache bypass:
-
-```text
-Ctrl+F5
-```
-
-Then enter a valid `*@intel.com` email address and select Continue.
+- `index.html` — Dashboard and login page
+- `styles.css` — Dashboard styling
+- `app.js` — Dashboard, owner, questionnaire, project, and login logic
+- `dashboard_server.py` — VM HTTP server with no-cache responses
+- `Start-Dashboard.ps1` — VM startup script
