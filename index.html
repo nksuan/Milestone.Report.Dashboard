@@ -7,8 +7,7 @@
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
   <title>AI Adoption Dashboard</title>
-  <link rel="stylesheet" href="styles.css?v=20261215colors" />
-  <link rel="stylesheet" href="styles.css?v=20261215distribution" />
+  <link rel="stylesheet" href="styles.css?v=20261215singlecolumn" />
 </head>
 <body>
   <aside class="sidebar">
@@ -78,17 +77,17 @@
           </div>
         </article>
 
-        <article class="panel ladder-panel">
-          <div class="panel-header"><div><p class="panel-kicker">MATURITY JOURNEY</p><h2>AI ascension ladder</h2></div></div>
-          <div class="ladder" id="ladder"></div>
-        </article>
-
         <article class="panel distribution-panel">
           <div class="panel-header"><div><p class="panel-kicker">TEAM DISTRIBUTION</p><h2>Adoption levels</h2></div></div>
           <div class="chart-layout">
             <canvas id="pieChart" width="320" height="240"></canvas>
             <div class="chart-legend" id="chartLegend"></div>
           </div>
+        </article>
+
+        <article class="panel ladder-panel">
+          <div class="panel-header"><div><p class="panel-kicker">MATURITY JOURNEY</p><h2>AI ascension ladder</h2></div></div>
+          <div class="ladder" id="ladder"></div>
         </article>
 
         <article class="panel action-panel">
