@@ -8,6 +8,7 @@
   <meta http-equiv="Expires" content="0" />
   <title>AI Adoption Dashboard</title>
   <link rel="stylesheet" href="styles.css?v=20261215colors" />
+  <link rel="stylesheet" href="styles.css?v=20261215distribution" />
 </head>
 <body>
   <aside class="sidebar">
@@ -39,6 +40,7 @@
       </div>
       <div class="top-actions">
         <span class="status-dot" id="signedIdentity"><i></i>Checking account</span>
+        <button class="secondary-btn" id="manageOwnersBtn" hidden>Manage users</button>
         <button class="secondary-btn" id="logoutBtn">Log out</button>
       </div>
     </header>
@@ -125,6 +127,9 @@
           <label>Evidence / next-level actions
             <textarea id="evidenceInput" rows="5" placeholder="Document reusable skills, agents, dashboards, metrics or governance evidence..."></textarea>
           </label>
+          <label id="assessmentOwnerControl" hidden>Assess owner
+            <select id="assessmentOwnerSelect"></select>
+          </label>
           <button class="primary-btn" id="saveAssessment">Save assessment questionnaire</button>
         </aside>
 
@@ -187,6 +192,23 @@
         </div>
         <div class="form-actions"><button type="button" class="secondary-btn" id="cancelAddProject">Cancel</button><button type="submit" class="primary-btn compact">Save project</button></div>
       </form>
+    </section>
+  </div>
+  <div class="modal-backdrop" id="ownerModal" aria-hidden="true">
+    <section class="project-modal" role="dialog" aria-modal="true" aria-labelledby="ownerModalTitle">
+      <div class="project-modal-header">
+        <div><p class="panel-kicker">SUPERUSER CONTROL</p><h2 id="ownerModalTitle">Manage team users</h2></div>
+        <button class="modal-close" id="closeOwnerModal" aria-label="Close">×</button>
+      </div>
+      <div class="owner-manager">
+        <form id="ownerForm" class="owner-form">
+          <input type="hidden" id="editingOwnerEmail" />
+          <label>Owner name<input id="ownerNameInput" required /></label>
+          <label>Intel email<input id="ownerEmailInput" type="email" placeholder="name@intel.com" required /></label>
+          <button type="submit" class="primary-btn compact" id="saveOwnerBtn">Add user</button>
+        </form>
+        <div id="ownerManagerList" class="owner-manager-list"></div>
+      </div>
     </section>
   </div>
   <script src="app.js?v=20261215"></script>

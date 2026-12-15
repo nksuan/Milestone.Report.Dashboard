@@ -1,4 +1,4 @@
-const owners = [
+let owners = [
   { owner: 'Aizat, Khairul', email: 'khairul.aizat@intel.com' },
   { owner: 'Baharuddin, Aliyah', email: 'aliyah.baharuddin@intel.com' },
   { owner: 'Hanasi, Nur Ameera Zulaikha', email: 'nur.ameera.zulaikha.hanasi@intel.com' },
@@ -15,6 +15,11 @@ const owners = [
   { owner: 'Tan, Chong Thai', email: 'chong.thai.tan@intel.com' },
   { owner: 'Wan Mohd Shaifulddin, Muhammad Fadhil Hakimi', email: 'muhammad.fadhil.hakimi.wan.mohd.shaifulddin@intel.com' }
 ];
+
+const SUPERUSER_EMAIL = 'ngiap.kim.suan@intel.com';
+const ownerStorageKey = 'rpe-ai-adoption-owners';
+const storedOwners = JSON.parse(localStorage.getItem(ownerStorageKey) || '[]');
+if (storedOwners.length) owners = storedOwners;
 
 let signedInOwner = null;
 let signedInEmail = '';
@@ -176,7 +181,10 @@ function paintPie(counts) {
   ctx.fillStyle='#17243b'; ctx.font='800 20px Aptos'; ctx.textAlign='center'; ctx.fillText(total,cx,cy+3); ctx.font='10px Aptos'; ctx.fillStyle='#8792a4'; ctx.fillText('OWNERS',cx,cy+18);
 
   const legend = document.getElementById('chartLegend');
-  legend.innerHTML = counts.map((count,i) => `<div class="legend-row"><i class="legend-dot" style="background:${levelColors[`L${i+1}`]}"></i><strong>L${i+1}</strong><span>${count} owner${count===1?'':'s'}</span></div>`).join('');
+  legend.innerHTML = counts.map((count,i) => {
+    const level = `L${i+1}`;
+    return `<div class="legend-row"><i class="legend-dot" style="background:${levelColors[level]}"></i><div class="legend-level"><strong>${level}</strong><span>${levelNames[level]}</span></div><b>${count}</b></div>`;
+  }).join('');
 }
 
 function paintReadiness(levels) {
@@ -323,7 +331,7 @@ function openOwnerProjects(owner) {
   activeProjectOwner = owner;
   const item = owners.find(x => x.owner === owner);
   document.getElementById('projectModalTitle').textContent = `${owner} — ${item ? item.email : ''}`;
-  document.getElementById('showAddProject').hidden = signedInOwner?.owner !== owner;
+  document.getElementById('showAddProject').hidden = !isSuperuser() && signedInOwner?.owner !== owner;
   document.getElementById('projectForm').classList.add('hidden');
   document.getElementById('projectDetailList').classList.remove('hidden');
   renderProjectDetails(owner);
@@ -342,7 +350,7 @@ function renderProjectDetails(owner) {
     <article class="project-card">
       <div class="project-card-header">
         <div><h3>${escapeHtml(project.name)}</h3>${project.url ? `<a href="${escapeAttribute(project.url)}" target="_blank" rel="noopener">Open project ↗</a>` : '<span class="muted-link">No project URL</span>'}</div>
-        ${signedInOwner?.owner === owner ? `<div class="project-card-actions"><button class="project-edit" data-project-id="${project.id}">Edit</button><button class="project-delete" data-project-id="${project.id}">Delete</button></div>` : ''}
+        ${canManageOwner(owner) ? `<div class="project-card-actions"><button class="project-edit" data-project-id="${project.id}">Edit</button><button class="project-delete" data-project-id="${project.id}">Delete</button></div>` : ''}
       </div>
       <dl>
         <div><dt>Description</dt><dd>${escapeHtml(project.description || 'Not provided')}</dd></div>
@@ -367,7 +375,9 @@ function escapeAttribute(value) {
 }
 
 function closeProjectModal() {
-  const modal=document.getElementById('projectModal'); modal.classList.remove('open'); modal.setAttribute('aria-hidden','true');
+  const modal = document.getElementById('projectModal');
+  modal.classList.remove('open');
+  modal.setAttribute('aria-hidden', 'true');
 }
 
 function showProjectForm() {
@@ -390,8 +400,8 @@ function hideProjectForm() {
 
 function saveProject(event) {
   event.preventDefault();
-  if (signedInOwner?.owner !== activeProjectOwner) {
-    showToast('You can only manage projects owned by your signed-in account');
+  if (!canManageOwner(activeProjectOwner)) {
+    showToast('You can only manage projects owned by your account');
     return;
   }
   const values = {
@@ -414,37 +424,38 @@ function saveProject(event) {
       showToast('Project not found');
     }
   } else {
-    const newProject = { id: generateId(), owner: activeProjectOwner, ...values };
-    projectRecords.push(newProject);
+    projectRecords.push({ id: generateId(), owner: activeProjectOwner, ...values });
     showToast('Project saved');
   }
   localStorage.setItem(projectStorageKey, JSON.stringify(projectRecords));
   renderProjectDetails(activeProjectOwner);
   hideProjectForm();
+  paintOverview();
 }
 
 function editProject(id) {
-  editingProjectId = id;
   const project = projectRecords.find(p => p.id === id);
-  if (!project) return;
-  document.getElementById('projectName').value = project.name;
-  document.getElementById('projectUrl').value = project.url;
-  document.getElementById('projectDescription').value = project.description;
-  document.getElementById('projectHowToUse').value = project.howToUse;
-  document.getElementById('projectLimitations').value = project.limitations;
-  document.getElementById('projectHumanSteps').value = project.humanSteps;
-  document.getElementById('projectRoi').value = project.roi;
+  if (!project || !canManageOwner(project.owner)) return;
+  editingProjectId = id;
+  document.getElementById('projectName').value = project.name || '';
+  document.getElementById('projectUrl').value = project.url || '';
+  document.getElementById('projectDescription').value = project.description || '';
+  document.getElementById('projectHowToUse').value = project.howToUse || '';
+  document.getElementById('projectLimitations').value = project.limitations || '';
+  document.getElementById('projectHumanSteps').value = project.humanSteps || '';
+  document.getElementById('projectRoi').value = project.roi || '';
   showProjectForm();
 }
 
 function deleteProject(id) {
   const project = projectRecords.find(p => p.id === id);
-  if (!project) return;
-  const confirmed = confirm(`Are you sure you want to delete the project "${project.name}"?`);
-  if (!confirmed) return;
+  if (!project || !canManageOwner(project.owner)) return;
+  if (!confirm(`Delete project "${project.name}"?`)) return;
   projectRecords = projectRecords.filter(p => p.id !== id);
   localStorage.setItem(projectStorageKey, JSON.stringify(projectRecords));
   renderProjectDetails(activeProjectOwner);
+  paintOverview();
+  showToast('Project deleted');
 }
 
 function resolveManualLogin() {
@@ -470,6 +481,15 @@ function resolveManualLogin() {
 
   document.getElementById('signedOwnerInput').value = signedInOwner?.owner || 'Verified Intel account';
   document.getElementById('signedEmailInput').value = signedInEmail;
+
+  if (isSuperuser()) {
+    document.getElementById('manageOwnersBtn').hidden = false;
+    document.getElementById('assessmentOwnerControl').hidden = false;
+    populateAssessmentOwnerSelect();
+  } else {
+    document.getElementById('manageOwnersBtn').hidden = true;
+    document.getElementById('assessmentOwnerControl').hidden = true;
+  }
   loadSignedOwner();
 }
 
@@ -481,22 +501,20 @@ function handleManualLogin(event) {
   event.preventDefault();
   const email = document.getElementById('loginEmail').value.trim().toLowerCase();
   const error = document.getElementById('loginError');
-
   if (!isValidIntelEmail(email)) {
     error.textContent = 'Enter a valid Intel email address ending with @intel.com.';
     return;
   }
-
-  sessionStorage.setItem('rpe-manual-email', email);
   localStorage.setItem('rpe-manual-email', email);
+  sessionStorage.setItem('rpe-manual-email', email);
   error.textContent = '';
   resolveManualLogin();
   paintOverview();
 }
 
 function logoutManualLogin() {
-  sessionStorage.removeItem('rpe-manual-email');
   localStorage.removeItem('rpe-manual-email');
+  sessionStorage.removeItem('rpe-manual-email');
   signedInEmail = '';
   signedInOwner = null;
   document.getElementById('loginEmail').value = '';
@@ -504,15 +522,208 @@ function logoutManualLogin() {
   resolveManualLogin();
 }
 
-document.getElementById('loginForm').addEventListener('submit', handleManualLogin);
-document.getElementById('logoutBtn').addEventListener('click', logoutManualLogin);
-
-resolveManualLogin();
-paintOverview();
-
 function generateId() {
   if (window.crypto && typeof window.crypto.randomUUID === 'function') {
     return window.crypto.randomUUID();
   }
   return `project-${Date.now()}-${Math.random().toString(36).slice(2,10)}`;
+}
+
+function closeOwnerModal() {
+  const modal = document.getElementById('ownerModal');
+  modal.classList.remove('open');
+  modal.setAttribute('aria-hidden', 'true');
+}
+
+function openOwnerModal() {
+  if (!isSuperuser()) return;
+  renderOwnerManager();
+  const modal = document.getElementById('ownerModal');
+  modal.classList.add('open');
+  modal.setAttribute('aria-hidden', 'false');
+}
+
+function renderOwnerManager() {
+  const list = document.getElementById('ownerManagerList');
+  list.innerHTML = owners.map(owner => `
+    <div class="owner-manager-row">
+      <strong>${escapeHtml(owner.owner)}</strong>
+      <span>${escapeHtml(owner.email)}</span>
+      <div class="owner-manager-actions">
+        <button type="button" class="owner-edit" data-owner-email="${escapeAttribute(owner.email)}">Edit</button>
+        ${owner.email.toLowerCase() === SUPERUSER_EMAIL ? '' : '<button type="button" class="owner-delete" data-owner-email="' + escapeAttribute(owner.email) + '">Delete</button>'}
+      </div>
+    </div>
+  `).join('');
+
+  list.querySelectorAll('.owner-edit').forEach(button => button.addEventListener('click', () => editOwner(button.dataset.ownerEmail)));
+  list.querySelectorAll('.owner-delete').forEach(button => button.addEventListener('click', () => deleteOwner(button.dataset.ownerEmail)));
+}
+
+function editOwner(email) {
+  const owner = owners.find(item => item.email.toLowerCase() === email.toLowerCase());
+  if (!owner) return;
+  document.getElementById('editingOwnerEmail').value = owner.email;
+  document.getElementById('ownerNameInput').value = owner.owner;
+  document.getElementById('ownerEmailInput').value = owner.email;
+  document.getElementById('saveOwnerBtn').textContent = 'Save user';
+}
+
+function deleteOwner(email) {
+  if (!isSuperuser() || email.toLowerCase() === SUPERUSER_EMAIL) return;
+  if (!confirm(`Remove ${email} from the owner roster?`)) return;
+  owners = owners.filter(owner => owner.email.toLowerCase() !== email.toLowerCase());
+  localStorage.setItem(ownerStorageKey, JSON.stringify(owners));
+  renderOwnerManager();
+  populateAssessmentOwnerSelect();
+  paintOverview();
+  showToast('User removed');
+}
+
+function saveOwner(event) {
+  event.preventDefault();
+  if (!isSuperuser()) return;
+  const name = document.getElementById('ownerNameInput').value.trim();
+  const email = document.getElementById('ownerEmailInput').value.trim().toLowerCase();
+  const originalEmail = document.getElementById('editingOwnerEmail').value;
+  if (!name || !isValidIntelEmail(email)) return;
+
+  if (originalEmail) {
+    const owner = owners.find(item => item.email.toLowerCase() === originalEmail.toLowerCase());
+    if (owner) {
+      owner.owner = name;
+      owner.email = email;
+    }
+  } else if (!owners.some(owner => owner.email.toLowerCase() === email)) {
+    owners.push({ owner:name, email });
+  }
+
+  localStorage.setItem(ownerStorageKey, JSON.stringify(owners));
+  document.getElementById('ownerForm').reset();
+  document.getElementById('editingOwnerEmail').value = '';
+  document.getElementById('saveOwnerBtn').textContent = 'Add user';
+  renderOwnerManager();
+  populateAssessmentOwnerSelect();
+  paintOverview();
+  showToast(originalEmail ? 'User updated' : 'User added');
+}
+
+function populateAssessmentOwnerSelect() {
+  const select = document.getElementById('assessmentOwnerSelect');
+  if (!select) return;
+  const previous = select.value;
+  select.innerHTML = owners.map(owner => `<option value="${escapeAttribute(owner.email)}">${escapeHtml(owner.owner)}</option>`).join('');
+  if (previous && owners.some(owner => owner.email === previous)) select.value = previous;
+}
+
+function closeProjectModal() {
+  const modal = document.getElementById('projectModal');
+  modal.classList.remove('open');
+  modal.setAttribute('aria-hidden', 'true');
+  hideProjectForm();
+}
+
+function loadSignedOwner() {
+  const targetOwner = isSuperuser()
+    ? owners.find(owner => owner.email.toLowerCase() === (document.getElementById('assessmentOwnerSelect')?.value || '').toLowerCase()) || signedInOwner
+    : signedInOwner;
+
+  if (!targetOwner) {
+    document.getElementById('assessmentOwnerTitle').textContent = 'Assessment unavailable';
+    document.getElementById('saveAssessment').disabled = true;
+    return;
+  }
+
+  document.getElementById('assessmentOwnerTitle').textContent = targetOwner.owner;
+  document.getElementById('signedOwnerInput').value = isSuperuser() ? targetOwner.owner : signedInOwner.owner;
+  document.getElementById('signedEmailInput').value = isSuperuser() ? targetOwner.email : signedInEmail;
+  document.getElementById('projectInput').value = `${projectRecords.filter(p => p.owner === targetOwner.owner).length} project(s)`;
+
+  const existing = latestByOwner(targetOwner.owner);
+  const override = document.getElementById('overrideSelect');
+  override.disabled = !isSuperuser();
+
+  const responses = existing ? [...existing.responses] : defaultResponses();
+  saveDraftResponses(responses);
+  if (existing) {
+    document.getElementById('assessmentMonth').value = /^\d{4}-\d{2}$/.test(existing.month) ? `${existing.month}-01` : existing.month;
+    override.value = existing.override || '';
+    document.getElementById('confidenceSelect').value = existing.confidence || 'Medium';
+    document.getElementById('evidenceInput').value = existing.evidence || '';
+  } else {
+    setMonthDefault();
+  }
+  document.getElementById('saveAssessment').disabled = false;
+  document.getElementById('saveAssessment').textContent = 'Save assessment questionnaire';
+  renderQuestionSelections();
+  updateDerivedBadge(responses);
+}
+
+function saveAssessment() {
+  const targetOwner = isSuperuser()
+    ? owners.find(owner => owner.email.toLowerCase() === (document.getElementById('assessmentOwnerSelect')?.value || '').toLowerCase())
+    : signedInOwner;
+  if (!targetOwner) {
+    showToast('Select a valid owner');
+    return;
+  }
+  if (!isSuperuser() && targetOwner.email.toLowerCase() !== signedInEmail) {
+    showToast('You can only submit your own questionnaire');
+    return;
+  }
+
+  const override = document.getElementById('overrideSelect');
+  const entry = {
+    month: document.getElementById('assessmentMonth').value,
+    owner: targetOwner.owner,
+    project: '',
+    worksheet: 'RPE PG NEO',
+    responses: loadDraftResponses(),
+    override: isSuperuser() ? override.value : '',
+    confidence: document.getElementById('confidenceSelect').value,
+    evidence: document.getElementById('evidenceInput').value,
+    savedAt: new Date().toISOString()
+  };
+  assessments = assessments.filter(a => !(a.owner === entry.owner && a.month === entry.month));
+  assessments.push(entry);
+  localStorage.setItem(storageKey, JSON.stringify(assessments));
+  paintOverview();
+  showToast('Assessment questionnaire saved');
+}
+
+document.getElementById('loginForm').addEventListener('submit', handleManualLogin);
+document.getElementById('logoutBtn').addEventListener('click', logoutManualLogin);
+document.getElementById('saveAssessment').addEventListener('click', saveAssessment);
+document.getElementById('exportBtn')?.addEventListener('click', exportCsv);
+document.getElementById('closeProjectModal').addEventListener('click', closeProjectModal);
+document.getElementById('projectModal').addEventListener('click', event => {
+  if (event.target.id === 'projectModal') closeProjectModal();
+});
+document.getElementById('manageOwnersBtn').addEventListener('click', openOwnerModal);
+document.getElementById('closeOwnerModal').addEventListener('click', closeOwnerModal);
+document.getElementById('ownerModal').addEventListener('click', event => {
+  if (event.target.id === 'ownerModal') closeOwnerModal();
+});
+document.getElementById('ownerForm').addEventListener('submit', saveOwner);
+document.getElementById('assessmentOwnerSelect').addEventListener('change', loadSignedOwner);
+document.getElementById('showAddProject').addEventListener('click', showProjectForm);
+document.getElementById('cancelAddProject').addEventListener('click', hideProjectForm);
+document.getElementById('projectForm').addEventListener('submit', saveProject);
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape') {
+    closeProjectModal();
+    closeOwnerModal();
+  }
+});
+
+populateAssessmentOwnerSelect();
+resolveManualLogin();
+paintOverview();
+
+function isSuperuser() {
+  return signedInEmail.toLowerCase() === SUPERUSER_EMAIL;
+}
+
+function canManageOwner(owner) {
+  return isSuperuser() || signedInOwner?.owner === owner;
 }
