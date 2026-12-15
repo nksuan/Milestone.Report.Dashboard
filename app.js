@@ -57,19 +57,9 @@ const levelProfiles = {
   L5: { ai:'Embeds AI in strategy, operations, decision support, and autonomous workflows.', differentiator:'Enterprise impact, continuous improvement, and strategic transformation.', engineer:'Leads AI operating models and measurable business outcomes.' }
 };
 
-const defaultResponses = () => questions.map((q, i) => i < 12 ? 'Yes' : 'No');
+const defaultResponses = () => questions.map(() => 'No');
 const storageKey = 'rpe-ai-adoption-assessments';
 let assessments = JSON.parse(localStorage.getItem(storageKey) || '[]');
-
-if (!assessments.length) {
-  const baselineOwnerNames = new Set(['Suan, Ngiap Kim','Tan, Chong Thai','Soo, Tze Chuan','Leong, Jimn Cheng','Mustafa, Nur Raihan','Norazman, Nurul Nurain','Baharuddin, Aliyah','Ooi, Kai Zheng']);
-  assessments = owners.filter(item => baselineOwnerNames.has(item.owner)).map(item => ({
-    month: '2026-12', owner: item.owner, project: '',
-    worksheet: 'RPE PG NEO', responses: defaultResponses(),
-    override: '', confidence: 'Medium', evidence: '', savedAt: new Date().toISOString()
-  }));
-  localStorage.setItem(storageKey, JSON.stringify(assessments));
-}
 
 const projectStorageKey = 'rpe-ai-adoption-projects';
 let projectRecords = JSON.parse(localStorage.getItem(projectStorageKey) || '[]');
@@ -209,22 +199,31 @@ function monthLabel(value) { return formatAssessmentDate(value); }
 function populateAssessmentOwners() { /* Owner identity is selected from the Intel email login. */ }
 
 function loadSignedOwner() {
-  if (!signedInOwner) {
+  const targetOwner = isSuperuser()
+    ? owners.find(owner => owner.email.toLowerCase() === (document.getElementById('assessmentOwnerSelect')?.value || '').toLowerCase()) || signedInOwner
+    : signedInOwner;
+
+  if (!targetOwner) {
     document.getElementById('projectInput').value = 'Not available';
     document.getElementById('assessmentOwnerTitle').textContent = 'Assessment unavailable';
     document.getElementById('saveAssessment').disabled = true;
     document.getElementById('saveAssessment').textContent = 'Team owner account required';
+    saveDraftResponses(defaultResponses());
+    renderQuestionSelections();
     updateDerivedBadge(defaultResponses());
     return;
   }
 
   document.getElementById('saveAssessment').disabled = false;
   document.getElementById('saveAssessment').textContent = 'Save assessment questionnaire';
-  const item = signedInOwner;
-  const projectCount = projectRecords.filter(p => p.owner === item.owner).length;
+  document.getElementById('overrideSelect').disabled = !isSuperuser();
+  const projectCount = projectRecords.filter(p => p.owner === targetOwner.owner).length;
   document.getElementById('projectInput').value = `${projectCount} project${projectCount === 1 ? '' : 's'}`;
-  document.getElementById('assessmentOwnerTitle').textContent = item.owner;
-  const existing = latestByOwner(item.owner);
+  document.getElementById('assessmentOwnerTitle').textContent = targetOwner.owner;
+  document.getElementById('signedOwnerInput').value = isSuperuser() ? targetOwner.owner : signedInOwner.owner;
+  document.getElementById('signedEmailInput').value = isSuperuser() ? targetOwner.email : signedInEmail;
+
+  const existing = latestByOwner(targetOwner.owner);
   const responses = existing ? [...existing.responses] : defaultResponses();
   saveDraftResponses(responses);
   if (existing) {
@@ -291,14 +290,40 @@ function setMonthDefault() {
 }
 
 function saveAssessment() {
-  if (!signedInOwner) {
-    showToast('Assessment requires a signed-in team owner');
+  const targetOwner = isSuperuser()
+    ? owners.find(owner => owner.email.toLowerCase() === (document.getElementById('assessmentOwnerSelect')?.value || '').toLowerCase())
+    : signedInOwner;
+  if (!targetOwner) {
+    showToast('Select a valid owner');
     return;
   }
-  const entry={ month:document.getElementById('assessmentMonth').value, owner:signedInOwner.owner, project:'', worksheet:'RPE PG NEO', responses:loadDraftResponses(), override:document.getElementById('overrideSelect').value, confidence:document.getElementById('confidenceSelect').value, evidence:document.getElementById('evidenceInput').value, savedAt:new Date().toISOString() };
-  assessments=assessments.filter(a => !(a.owner===entry.owner && a.month===entry.month)); assessments.push(entry);
-  localStorage.setItem(storageKey,JSON.stringify(assessments));
-  paintOverview(); showToast('Assessment questionnaire saved');
+  if (!isSuperuser() && targetOwner.email.toLowerCase() !== signedInEmail) {
+    showToast('You can only submit your own questionnaire');
+    return;
+  }
+
+  const responses = [...loadDraftResponses()];
+  const level = document.getElementById('overrideSelect').value || derivedLevel(responses);
+  const entry = {
+    submissionId: generateId(),
+    month: document.getElementById('assessmentMonth').value,
+    owner: targetOwner.owner,
+    ownerEmail: targetOwner.email,
+    submittedBy: signedInEmail,
+    project: '',
+    worksheet: 'RPE PG NEO',
+    responses,
+    override: isSuperuser() ? document.getElementById('overrideSelect').value : '',
+    confidence: document.getElementById('confidenceSelect').value,
+    evidence: document.getElementById('evidenceInput').value,
+    savedAt: new Date().toISOString()
+  };
+
+  assessments.push(entry);
+  localStorage.setItem(storageKey, JSON.stringify(assessments));
+  addHistory('Assessment', 'Questionnaire submitted', `${targetOwner.owner}; ${level}; ${entry.month}; submission ${entry.submissionId}`);
+  paintOverview();
+  showToast('Assessment questionnaire saved');
 }
 
 function showToast(text) {
@@ -315,7 +340,7 @@ function exportCsv() {
 function navigate(page) {
   document.querySelectorAll('.page').forEach(p=>p.classList.remove('active')); document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
   document.getElementById(`${page}Page`).classList.add('active'); document.querySelector(`.nav-item[data-page="${page}"]`).classList.add('active');
-  const titles={overview:['TEAM PERFORMANCE','AI Adoption Overview'],assessment:['ASSESSMENT QUESTIONNAIRE','Project owner questionnaire'],questionnaire:['ASSESSMENT FRAME','AI Adoption Questionnaire']};
+  const titles={overview:['TEAM PERFORMANCE','AI Adoption Overview'],assessment:['ASSESSMENT QUESTIONNAIRE','Project owner questionnaire'],questionnaire:['ASSESSMENT FRAME','AI Adoption Questionnaire'],history:['ACTIVITY AUDIT','Dashboard history']};
   document.getElementById('pageEyebrow').textContent=titles[page][0]; document.getElementById('pageTitle').textContent=titles[page][1];
 }
 
@@ -420,12 +445,14 @@ function saveProject(event) {
     if (project) {
       Object.assign(project, values);
       showToast('Project updated');
+      addHistory('Project', 'Project updated', `${project.owner}: ${project.name}`);
     } else {
       showToast('Project not found');
     }
   } else {
     projectRecords.push({ id: generateId(), owner: activeProjectOwner, ...values });
     showToast('Project saved');
+    addHistory('Project', 'Project added', `${activeProjectOwner}: ${values.name}`);
   }
   localStorage.setItem(projectStorageKey, JSON.stringify(projectRecords));
   renderProjectDetails(activeProjectOwner);
@@ -456,6 +483,7 @@ function deleteProject(id) {
   renderProjectDetails(activeProjectOwner);
   paintOverview();
   showToast('Project deleted');
+  addHistory('Project', 'Project deleted', `${project.owner}: ${project.name}`);
 }
 
 function resolveManualLogin() {
@@ -485,10 +513,12 @@ function resolveManualLogin() {
   if (isSuperuser()) {
     document.getElementById('manageOwnersBtn').hidden = false;
     document.getElementById('assessmentOwnerControl').hidden = false;
+    document.getElementById('clearHistoryBtn').hidden = false;
     populateAssessmentOwnerSelect();
   } else {
     document.getElementById('manageOwnersBtn').hidden = true;
     document.getElementById('assessmentOwnerControl').hidden = true;
+    document.getElementById('clearHistoryBtn').hidden = true;
   }
   loadSignedOwner();
 }
@@ -509,10 +539,12 @@ function handleManualLogin(event) {
   sessionStorage.setItem('rpe-manual-email', email);
   error.textContent = '';
   resolveManualLogin();
+  addHistory('Login', 'Signed in', `Intel email ${email}`);
   paintOverview();
 }
 
 function logoutManualLogin() {
+  addHistory('Login', 'Signed out', `Intel email ${signedInEmail || 'unknown'}`);
   localStorage.removeItem('rpe-manual-email');
   sessionStorage.removeItem('rpe-manual-email');
   signedInEmail = '';
@@ -578,6 +610,7 @@ function deleteOwner(email) {
   populateAssessmentOwnerSelect();
   paintOverview();
   showToast('User removed');
+  addHistory('User', 'User removed', `${email}`);
 }
 
 function saveOwner(event) {
@@ -606,6 +639,7 @@ function saveOwner(event) {
   populateAssessmentOwnerSelect();
   paintOverview();
   showToast(originalEmail ? 'User updated' : 'User added');
+  addHistory('User', originalEmail ? 'User updated' : 'User added', `${name} <${email}>`);
 }
 
 function populateAssessmentOwnerSelect() {
@@ -616,79 +650,77 @@ function populateAssessmentOwnerSelect() {
   if (previous && owners.some(owner => owner.email === previous)) select.value = previous;
 }
 
-function closeProjectModal() {
-  const modal = document.getElementById('projectModal');
-  modal.classList.remove('open');
-  modal.setAttribute('aria-hidden', 'true');
-  hideProjectForm();
+const historyStorageKey = 'rpe-ai-adoption-history';
+let activityHistory = JSON.parse(localStorage.getItem(historyStorageKey) || '[]').slice(0, 100);
+localStorage.setItem(historyStorageKey, JSON.stringify(activityHistory));
+
+function addHistory(category, action, details) {
+  const userEmail = signedInEmail || 'Not signed in';
+  const userName = signedInOwner?.owner || userEmail;
+  activityHistory.unshift({
+    timestamp: new Date().toISOString(),
+    user: `${userName} <${userEmail}>`,
+    category,
+    action,
+    details: details || ''
+  });
+  activityHistory = activityHistory.slice(0,100);
+  localStorage.setItem(historyStorageKey, JSON.stringify(activityHistory));
+  renderHistory();
 }
 
-function loadSignedOwner() {
-  const targetOwner = isSuperuser()
-    ? owners.find(owner => owner.email.toLowerCase() === (document.getElementById('assessmentOwnerSelect')?.value || '').toLowerCase()) || signedInOwner
-    : signedInOwner;
+function formatHistoryTime(timestamp) {
+  const date = new Date(timestamp);
+  if (Number.isNaN(date.getTime())) return timestamp;
+  return date.toLocaleString('en-US', { year:'numeric', month:'short', day:'2-digit', hour:'2-digit', minute:'2-digit', second:'2-digit' });
+}
 
-  if (!targetOwner) {
-    document.getElementById('assessmentOwnerTitle').textContent = 'Assessment unavailable';
-    document.getElementById('saveAssessment').disabled = true;
-    return;
-  }
+function renderHistory() {
+  const body = document.getElementById('historyTableBody');
+  const summary = document.getElementById('historySummary');
+  if (!body) return;
 
-  document.getElementById('assessmentOwnerTitle').textContent = targetOwner.owner;
-  document.getElementById('signedOwnerInput').value = isSuperuser() ? targetOwner.owner : signedInOwner.owner;
-  document.getElementById('signedEmailInput').value = isSuperuser() ? targetOwner.email : signedInEmail;
-  document.getElementById('projectInput').value = `${projectRecords.filter(p => p.owner === targetOwner.owner).length} project(s)`;
-
-  const existing = latestByOwner(targetOwner.owner);
-  const override = document.getElementById('overrideSelect');
-  override.disabled = !isSuperuser();
-
-  const responses = existing ? [...existing.responses] : defaultResponses();
-  saveDraftResponses(responses);
-  if (existing) {
-    document.getElementById('assessmentMonth').value = /^\d{4}-\d{2}$/.test(existing.month) ? `${existing.month}-01` : existing.month;
-    override.value = existing.override || '';
-    document.getElementById('confidenceSelect').value = existing.confidence || 'Medium';
-    document.getElementById('evidenceInput').value = existing.evidence || '';
+  const latestEvents = activityHistory.slice(0, 100);
+  if (!latestEvents.length) {
+    body.innerHTML = '<tr><td colspan="5" class="history-empty">No activity recorded yet.</td></tr>';
   } else {
-    setMonthDefault();
+    body.innerHTML = latestEvents.map(item => `
+      <tr>
+        <td>${escapeHtml(formatHistoryTime(item.timestamp))}</td>
+        <td>${escapeHtml(item.user)}</td>
+        <td><span class="history-category">${escapeHtml(item.category)}</span></td>
+        <td>${escapeHtml(item.action)}</td>
+        <td>${escapeHtml(item.details)}</td>
+      </tr>
+    `).join('');
   }
-  document.getElementById('saveAssessment').disabled = false;
-  document.getElementById('saveAssessment').textContent = 'Save assessment questionnaire';
-  renderQuestionSelections();
-  updateDerivedBadge(responses);
-}
+  if (summary) summary.textContent = `${latestEvents.length} of latest 100 activity events`;
 
-function saveAssessment() {
-  const targetOwner = isSuperuser()
-    ? owners.find(owner => owner.email.toLowerCase() === (document.getElementById('assessmentOwnerSelect')?.value || '').toLowerCase())
-    : signedInOwner;
-  if (!targetOwner) {
-    showToast('Select a valid owner');
-    return;
-  }
-  if (!isSuperuser() && targetOwner.email.toLowerCase() !== signedInEmail) {
-    showToast('You can only submit your own questionnaire');
-    return;
-  }
+  const submissionBody = document.getElementById('submissionHistoryBody');
+  const submissionSummary = document.getElementById('submissionHistorySummary');
+  if (!submissionBody) return;
+  const submissions = assessments
+    .filter(item => item.submissionId)
+    .sort((a,b) => new Date(b.savedAt) - new Date(a.savedAt))
+    .slice(0,100);
 
-  const override = document.getElementById('overrideSelect');
-  const entry = {
-    month: document.getElementById('assessmentMonth').value,
-    owner: targetOwner.owner,
-    project: '',
-    worksheet: 'RPE PG NEO',
-    responses: loadDraftResponses(),
-    override: isSuperuser() ? override.value : '',
-    confidence: document.getElementById('confidenceSelect').value,
-    evidence: document.getElementById('evidenceInput').value,
-    savedAt: new Date().toISOString()
-  };
-  assessments = assessments.filter(a => !(a.owner === entry.owner && a.month === entry.month));
-  assessments.push(entry);
-  localStorage.setItem(storageKey, JSON.stringify(assessments));
-  paintOverview();
-  showToast('Assessment questionnaire saved');
+  if (!submissions.length) {
+    submissionBody.innerHTML = '<tr><td colspan="5" class="history-empty">No questionnaires have been submitted yet.</td></tr>';
+  } else {
+    submissionBody.innerHTML = submissions.map(submission => {
+      const level = submission.override || derivedLevel(submission.responses || []);
+      const answers = questions.map((question,index) => `<li><strong>${escapeHtml(question[1])} · ${escapeHtml(question[0])}:</strong> ${escapeHtml(question[2])}<span>${escapeHtml((submission.responses || [])[index] || 'No')}</span></li>`).join('');
+      const evidence = submission.evidence ? `<p><strong>Evidence / next-level actions:</strong> ${escapeHtml(submission.evidence)}</p>` : '';
+      return `<tr>
+        <td>${escapeHtml(formatHistoryTime(submission.savedAt))}</td>
+        <td>${escapeHtml(submission.owner)}</td>
+        <td>${escapeHtml(submission.submittedBy || submission.ownerEmail || '')}</td>
+        <td><span class="level-badge" style="background:${levelColors[level] || '#dfe5ee'}">${escapeHtml(level)}</span></td>
+        <td><details class="submission-answers"><summary>View saved answers</summary><ol>${answers}</ol>${evidence}</details></td>
+      </tr>`;
+    }).join('');
+  }
+  if (submissionSummary) submissionSummary.textContent = `${submissions.length} of latest 100 questionnaire submissions`;
 }
 
 document.getElementById('loginForm').addEventListener('submit', handleManualLogin);
@@ -709,6 +741,7 @@ document.getElementById('assessmentOwnerSelect').addEventListener('change', load
 document.getElementById('showAddProject').addEventListener('click', showProjectForm);
 document.getElementById('cancelAddProject').addEventListener('click', hideProjectForm);
 document.getElementById('projectForm').addEventListener('submit', saveProject);
+document.getElementById('clearHistoryBtn')?.addEventListener('click', clearActivityHistory);
 document.addEventListener('keydown', event => {
   if (event.key === 'Escape') {
     closeProjectModal();
@@ -717,8 +750,12 @@ document.addEventListener('keydown', event => {
 });
 
 populateAssessmentOwnerSelect();
+setMonthDefault();
+renderQuestionList();
+populateQuestionnaire();
 resolveManualLogin();
 paintOverview();
+renderHistory();
 
 function isSuperuser() {
   return signedInEmail.toLowerCase() === SUPERUSER_EMAIL;
@@ -726,4 +763,32 @@ function isSuperuser() {
 
 function canManageOwner(owner) {
   return isSuperuser() || signedInOwner?.owner === owner;
+}
+
+function clearActivityHistory() {
+  if (!isSuperuser()) return;
+  if (!confirm('Clear the activity event log? Saved questionnaire submissions will remain in the archive.')) return;
+  activityHistory = [];
+  localStorage.setItem(historyStorageKey, JSON.stringify(activityHistory));
+  renderHistory();
+  showToast('Activity history cleared; questionnaire submissions retained');
+}
+
+function isLegacySeededAssessment(item) {
+  const oldPrefill = Array.isArray(item.responses)
+    && item.responses.length === 20
+    && item.responses.slice(0, 12).every(answer => answer === 'Yes')
+    && item.responses.slice(12).every(answer => answer === 'No');
+  return !item.submissionId
+    && !item.submittedBy
+    && item.project === ''
+    && item.worksheet === 'RPE PG NEO'
+    && item.month === '2026-12'
+    && oldPrefill;
+}
+
+const realAssessmentRecords = assessments.filter(item => !isLegacySeededAssessment(item));
+if (realAssessmentRecords.length !== assessments.length) {
+  assessments = realAssessmentRecords;
+  localStorage.setItem(storageKey, JSON.stringify(assessments));
 }

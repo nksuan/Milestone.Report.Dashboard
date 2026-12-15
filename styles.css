@@ -88,3 +88,18 @@ button { cursor: pointer; }
 .legend-level strong { color: #17243b; font-size: 11px; line-height: 1.1; }
 .legend-level span { color: #667085; font-size: 9px; line-height: 1.2; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .legend-row b { width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; background: #eef3f9; color: #17243b; font-size: 12px; }
+.history-panel { min-height: calc(100vh - 132px); }
+.history-summary { padding: 10px 18px; color: #667085; font-size: 11px; border-bottom: 1px solid var(--line); }
+.history-table-wrap { max-height: calc(100vh - 215px); overflow: auto; }
+.history-table td { vertical-align: top; line-height: 1.4; }
+.history-category { display:inline-flex; height:24px; align-items:center; border-radius:12px; padding:0 8px; background:#edf4ff; color:#315f9f; font-size:10px; font-weight:800; }
+.history-empty { text-align:center; color:#8792a4; padding:40px 12px !important; }
+.submission-history-heading { margin-top: 20px; }
+.submission-history-wrap { max-height: 65vh; }
+.submission-history-table td { vertical-align: top; }
+.submission-answers { min-width: 180px; }
+.submission-answers summary { color:#245bb5; cursor:pointer; font-size:11px; font-weight:700; }
+.submission-answers ol { max-height:360px; overflow:auto; padding-left:24px; margin:10px 0; }
+.submission-answers li { padding:6px 4px; border-bottom:1px solid #edf1f6; color:#4b5870; font-size:11px; line-height:1.4; }
+.submission-answers li span { display:block; margin-top:3px; color:#17243b; font-weight:800; }
+.submission-answers p { color:#4b5870; font-size:11px; line-height:1.5; }

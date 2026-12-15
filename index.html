@@ -7,7 +7,7 @@
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
   <title>AI Adoption Dashboard</title>
-  <link rel="stylesheet" href="styles.css?v=20261215singlecolumn" />
+  <link rel="stylesheet" href="styles.css?v=20261215savedanswers" />
 </head>
 <body>
   <aside class="sidebar">
@@ -23,6 +23,7 @@
       <button class="nav-item active" data-page="overview"><span class="nav-icon">▦</span>Overview</button>
       <button class="nav-item" data-page="assessment"><span class="nav-icon">＋</span>Assessment questionnaire</button>
       <button class="nav-item" data-page="questionnaire"><span class="nav-icon">☷</span>Questionnaire</button>
+      <button class="nav-item" data-page="history"><span class="nav-icon">◷</span>History</button>
     </nav>
 
     <div class="sidebar-footer">
@@ -153,6 +154,32 @@
         </div>
       </div>
     </section>
+
+    <section class="page" id="historyPage">
+      <div class="panel history-panel">
+        <div class="panel-header">
+          <div><p class="panel-kicker">ACTIVITY AUDIT</p><h2>Dashboard history</h2></div>
+          <button class="secondary-btn" id="clearHistoryBtn" hidden>Clear history</button>
+        </div>
+        <div class="history-summary" id="historySummary">Latest 100 events</div>
+        <div class="history-table-wrap">
+          <table class="history-table">
+            <thead><tr><th>Date and time</th><th>User</th><th>Category</th><th>Action</th><th>Details</th></tr></thead>
+            <tbody id="historyTableBody"></tbody>
+          </table>
+        </div>
+        <div class="panel-header submission-history-heading">
+          <div><p class="panel-kicker">QUESTIONNAIRE ARCHIVE</p><h2>Submitted questionnaires</h2></div>
+        </div>
+        <div class="history-summary" id="submissionHistorySummary">Latest 100 submissions</div>
+        <div class="history-table-wrap submission-history-wrap">
+          <table class="history-table submission-history-table">
+            <thead><tr><th>Submitted</th><th>Owner</th><th>Submitted by</th><th>Level</th><th>Answers</th></tr></thead>
+            <tbody id="submissionHistoryBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
   </main>
 
   <div class="login-backdrop" id="loginModal" aria-hidden="false">
@@ -210,6 +237,6 @@
       </div>
     </section>
   </div>
-  <script src="app.js?v=20261215"></script>
+  <script src="app.js?v=20261215savedanswers"></script>
 </body>
 </html>
