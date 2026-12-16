@@ -340,7 +340,7 @@ function exportCsv() {
 function navigate(page) {
   document.querySelectorAll('.page').forEach(p=>p.classList.remove('active')); document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
   document.getElementById(`${page}Page`).classList.add('active'); document.querySelector(`.nav-item[data-page="${page}"]`).classList.add('active');
-  const titles={overview:['TEAM PERFORMANCE','AI Adoption Overview'],assessment:['ASSESSMENT QUESTIONNAIRE','Project owner questionnaire'],questionnaire:['ASSESSMENT FRAME','AI Adoption Questionnaire'],history:['ACTIVITY AUDIT','Dashboard history']};
+  const titles={overview:['TEAM PERFORMANCE','AI Adoption Overview'],assessment:['ASSESSMENT QUESTIONNAIRE','Project owner questionnaire'],questionnaire:['ASSESSMENT FRAME','AI Adoption Questionnaire'],history:['ACTIVITY AUDIT','Dashboard history'],instructions:['QUICK START','How to use this dashboard']};
   document.getElementById('pageEyebrow').textContent=titles[page][0]; document.getElementById('pageTitle').textContent=titles[page][1];
 }
 

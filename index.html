@@ -7,7 +7,7 @@
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
   <title>AI Adoption Dashboard</title>
-  <link rel="stylesheet" href="styles.css?v=20261215savedanswers" />
+  <link rel="stylesheet" href="styles.css?v=20261216instructions" />
 </head>
 <body>
   <aside class="sidebar">
@@ -24,6 +24,7 @@
       <button class="nav-item" data-page="assessment"><span class="nav-icon">＋</span>Assessment questionnaire</button>
       <button class="nav-item" data-page="questionnaire"><span class="nav-icon">☷</span>Questionnaire</button>
       <button class="nav-item" data-page="history"><span class="nav-icon">◷</span>History</button>
+      <button class="nav-item" data-page="instructions"><span class="nav-icon">ⓘ</span>Instructions</button>
     </nav>
 
     <div class="sidebar-footer">
@@ -180,6 +181,41 @@
         </div>
       </div>
     </section>
+
+    <section class="page" id="instructionsPage">
+      <div class="panel instructions-panel">
+        <div class="panel-header">
+          <div><p class="panel-kicker">QUICK START</p><h2>How to use this dashboard</h2></div>
+        </div>
+        <div class="instructions-content">
+          <article class="instruction-card">
+            <div class="instruction-number">1</div>
+            <div class="instruction-copy">
+              <h3>Open the AI Journey site</h3>
+              <p>Go to <a href="https://goto.intel.com/RPE_PG_AI_Journey" target="_blank" rel="noopener">goto.intel.com/RPE_PG_AI_Journey</a> and sign in with your Intel email address.</p>
+              <p>If you cannot access or use the tool, contact <a href="mailto:ngiap.kim.suan@intel.com">Suan</a> for help.</p>
+            </div>
+          </article>
+          <article class="instruction-card">
+            <div class="instruction-number">2</div>
+            <div class="instruction-copy">
+              <h3>Complete your assessment questionnaire</h3>
+              <p>Open <strong>Assessment questionnaire</strong> in the navigation. Answer all 20 questions based on your current work and evidence, then save your submission.</p>
+              <p>New questionnaires start with every answer set to <strong>No</strong>. Your saved submissions are available under <strong>History → Submitted questionnaires</strong>.</p>
+            </div>
+          </article>
+          <article class="instruction-card">
+            <div class="instruction-number">3</div>
+            <div class="instruction-copy">
+              <h3>Manage your projects, tools, skills, and agents</h3>
+              <p>On <strong>Overview</strong>, select your username to open its details. Choose <strong>+ Add project</strong> to add a Project, Tool, Skill, or Agent, or select <strong>Edit</strong> to update saved information and <strong>Delete</strong> to remove an entry.</p>
+              <p>Complete the available fields—URL, description, how to use, limitations, human steps, and ROI—then select <strong>Save</strong>.</p>
+            </div>
+          </article>
+          <aside class="instructions-note"><strong>About access:</strong> The current page asks for an Intel email address as a convenience sign-in. It does not verify the email against Intel SSO. Dashboard records are stored in this browser profile; they are not yet a shared server-side database.</aside>
+        </div>
+      </div>
+    </section>
   </main>
 
   <div class="login-backdrop" id="loginModal" aria-hidden="false">
@@ -237,6 +273,6 @@
       </div>
     </section>
   </div>
-  <script src="app.js?v=20261216editprojectvalues"></script>
+  <script src="app.js?v=20261216instructions"></script>
 </body>
 </html>
