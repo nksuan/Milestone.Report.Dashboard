@@ -408,9 +408,13 @@ function closeProjectModal() {
 }
 
 function showProjectForm() {
-  editingProjectId = null;
-  document.getElementById('projectForm').reset();
-  document.querySelector('#projectForm button[type="submit"]').textContent = 'Save project';
+  const isEditing = Boolean(editingProjectId);
+  if (!isEditing) {
+    document.getElementById('projectForm').reset();
+    document.querySelector('#projectForm button[type="submit"]').textContent = 'Save project';
+  } else {
+    document.querySelector('#projectForm button[type="submit"]').textContent = 'Save changes';
+  }
   document.getElementById('projectDetailList').classList.add('hidden');
   document.getElementById('projectForm').classList.remove('hidden');
   document.getElementById('projectName').focus();
